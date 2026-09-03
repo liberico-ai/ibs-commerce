@@ -64,6 +64,45 @@ curl -o /dev/null -w "%{http_code}" http://127.0.0.1:17211/                     
 làm vậy là quay lại trạng thái build image KHÔNG chạy được.
 
 
+### 2026-09-03 | infra: prod compose chuyển sang `.env` + `env_file:` thay vì liệt kê từng biến
+
+**What:** Theo yêu cầu anh Hưng — gom biến chung vào một file `.env` và khai `env_file:`
+trong compose, thay cho việc liệt kê từng biến ở `environment:`.
+
+**Files:**
+  - `docker-compose.prod.yml` — `backend` và `migrate` khai `env_file: [.env]`.
+    `environment:` nay chỉ giữ hằng số của từng service: `NODE_ENV`, `PORT`,
+    `HOSTNAME`, `TRUST_PROXY` (`environment:` luôn thắng `env_file:` nên đặt nhầm
+    `PORT` trong `.env` cũng không phá được cấu hình).
+    `migrate` dùng luôn anchor `*common`, bỏ phần lặp `extra_hosts`.
+    **Frontend cố ý KHÔNG khai `env_file`** — nó không đọc biến nào lúc chạy
+    (`NEXT_PUBLIC_*` đã nướng vào bundle lúc build), khai vào thì `DATABASE_URL`,
+    `JWT_SECRET`, `CSRF_SECRET` bị bê sang một container không cần tới chúng.
+  - `.env.prod.example` — chia rõ 2 nhóm: [A] biến chỉ để nội suy file compose
+    (`IMAGE_PREFIX`, `IMAGE_TAG`, `BIND_ADDR`) và [B] biến chạy trong container.
+    Hướng dẫn `cp .env.prod.example .env` — đặt đúng tên `.env` thì Compose tự nạp,
+    bỏ được cờ `--env-file` ở mọi lệnh.
+  - `deploy/README.md` — bỏ `--env-file .env.prod` khỏi toàn bộ lệnh, thêm bước soát
+    tay `.env` trước khi `up`.
+
+**Đánh đổi đã biết và chấp nhận:** mất `${VAR:?...}` nên compose **không còn báo lỗi
+khi thiếu biến bắt buộc** — container vẫn lên rồi chết lúc runtime. Bù lại bằng 2 lệnh
+grep trong README (mục 3) và bằng việc thiếu hẳn file `.env` thì compose vẫn báo lỗi ngay.
+
+**Verify:**
+```sh
+docker compose -f docker-compose.prod.yml config                 # OK, không cần --env-file
+# backend: có DATABASE_URL/JWT_SECRET/CSRF_SECRET  → 3
+# frontend: chỉ HOSTNAME/NODE_ENV/PORT             → không có secret nào
+docker compose -f docker-compose.prod.yml --profile migrate config
+```
+Đã chạy thử trên Compose v5.1.0 để xác nhận: `.env` được tự nạp cho nội suy kể cả khi
+gọi `-f` từ thư mục khác, nhưng **không** tự vào container nếu thiếu `env_file:`.
+
+**Rollback:** `git revert` commit này — bản trước liệt kê đủ biến ở `environment:`
+kèm `${VAR:?}` và chạy với `--env-file .env.prod`.
+
+
 ### 2026-09-03 | infra: bộ triển khai PRODUCTION — compose 2 service, image GHCR, Nginx host
 
 **What:** Tách chế độ triển khai production khỏi `docker-compose.yml` (all-in-one).

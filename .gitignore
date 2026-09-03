@@ -99,5 +99,5 @@ coverage/
 uploads/
 tmp/
 
-# Production compose env (docker-compose.prod.yml)
+# Production compose env (docker-compose.prod.yml) — bản thật tên `.env`, đã ignore ở trên
 .env.prod

@@ -9,13 +9,20 @@
 #
 # Host port mapping:  backend 7210 → 5005 · frontend 7211 → 3000
 #
+# Cấu hình: mọi biến chung nằm ở file `.env` cạnh file này.
+#   · Compose TỰ NẠP `.env` để nội suy ${...} bên dưới → không cần cờ --env-file
+#   · `env_file: .env` bơm chính các biến đó vào container backend + migrate
+#     (frontend không khai — nó không đọc biến nào lúc chạy, xem chú thích dưới)
+# Biến riêng của từng service (NODE_ENV, PORT, HOSTNAME, TRUST_PROXY) giữ ở
+# `environment:` — hằng số, không phải thứ vận hành chỉnh. `environment:` luôn
+# THẮNG `env_file:` nên đặt nhầm PORT trong .env cũng không phá cấu hình.
+#
 # Deploy:
-#   1. cp .env.prod.example .env.prod   → điền giá trị thật
+#   1. cp .env.prod.example .env        → điền giá trị thật, chmod 600
 #   2. echo $GHCR_TOKEN | docker login ghcr.io -u <user> --password-stdin
-#   3. docker compose -f docker-compose.prod.yml --env-file .env.prod pull
-#   4. docker compose -f docker-compose.prod.yml --env-file .env.prod \
-#        --profile migrate run --rm migrate          # prisma migrate deploy
-#   5. docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#   3. docker compose -f docker-compose.prod.yml pull
+#   4. docker compose -f docker-compose.prod.yml --profile migrate run --rm migrate
+#   5. docker compose -f docker-compose.prod.yml up -d
 #   6. curl -s localhost:7210/health && curl -sI localhost:7211
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -37,18 +44,16 @@ services:
     <<: *common
     image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/backend:${IMAGE_TAG:-latest}
     container_name: ibshi_backend
+    # Thiếu file .env → compose báo lỗi ngay, không lên container nửa vời.
+    env_file:
+      - .env
+    # DATABASE_URL · JWT_SECRET · CSRF_SECRET · ALLOWED_ORIGINS · API_BASE_URL
+    # · JWT_EXPIRES_IN · LOG_LEVEL  →  lấy từ .env qua env_file
     environment:
       NODE_ENV: production
       PORT: 5005
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
-      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET is required}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS is required}
-      API_BASE_URL: ${API_BASE_URL:-http://127.0.0.1:5005}
       # Nginx host đứng trước → tin X-Forwarded-* 1 hop (rate-limit + secure cookie)
       TRUST_PROXY: '1'
-      LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       # Mặc định chỉ mở loopback vì Nginx chạy cùng host.
       # Nginx ở máy khác → đặt BIND_ADDR=0.0.0.0 và chặn bằng firewall.
@@ -61,6 +66,10 @@ services:
   # ─── Frontend (Next.js standalone) ──────────────────────────────────────────
   # Image build với NEXT_PUBLIC_API_URL='' → browser gọi relative /api/v1/...
   # Nginx host proxy /api → backend, nên FE và BE cùng origin (cookie hoạt động).
+  #
+  # CỐ Ý KHÔNG có `env_file: .env` — frontend không đọc biến nào lúc chạy
+  # (NEXT_PUBLIC_* đã nướng vào bundle lúc build). Gắn env_file vào đây chỉ tổ
+  # bê DATABASE_URL / JWT_SECRET / CSRF_SECRET sang một container không cần tới.
   frontend:
     <<: *common
     image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/frontend:${IMAGE_TAG:-latest}
@@ -79,15 +88,15 @@ services:
 
   # ─── One-shot: prisma migrate deploy (profile `migrate`, không tự chạy) ──────
   migrate:
+    <<: *common
     image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/backend:${IMAGE_TAG:-latest}
     container_name: ibshi_migrate
     profiles: ['migrate']
     restart: 'no'
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
     entrypoint: ['/sbin/tini', '--']
     # Gọi thẳng build/index.js — không qua npx để tránh npx tải prisma từ registry
     command: ['node', 'node_modules/prisma/build/index.js', 'migrate', 'deploy']

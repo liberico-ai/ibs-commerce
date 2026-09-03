@@ -262,7 +262,7 @@ git checkout prod && git merge --ff-only main && git push origin prod
 | `ghcr.io/<owner>/<repo>/backend` | `prod`, `latest`, `sha-<full-sha>`, `v1.2.3`, `1.2`, … |
 | `ghcr.io/<owner>/<repo>/frontend` | như trên |
 
-`latest` chỉ gắn cho commit trên nhánh `prod`, nên `IMAGE_TAG=latest` trong `.env.prod`
+`latest` chỉ gắn cho commit trên nhánh `prod`, nên `IMAGE_TAG=latest` trong `.env`
 luôn trỏ đúng bản phát hành mới nhất.
 
 Frontend build với `NEXT_PUBLIC_API_URL=` (rỗng) → browser gọi **đường dẫn tương đối**
@@ -279,10 +279,26 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
 
 ### 3. Cấu hình env
 
+Đặt tên đúng `.env` cạnh `docker-compose.prod.yml` — Compose tự nạp, khỏi cần cờ `--env-file`:
+
 ```sh
-cp .env.prod.example .env.prod
-vi .env.prod        # DATABASE_URL, JWT_SECRET, CSRF_SECRET, ALLOWED_ORIGINS, IMAGE_PREFIX
-chmod 600 .env.prod
+cp .env.prod.example .env
+vi .env             # DATABASE_URL, JWT_SECRET, CSRF_SECRET, ALLOWED_ORIGINS, IMAGE_PREFIX
+chmod 600 .env
+```
+
+File `.env` phục vụ 2 việc: nội suy `${...}` trong compose (tự động) **và** bơm biến vào
+container backend + migrate qua `env_file:`. Frontend cố ý không khai `env_file` — nó không
+đọc biến nào lúc chạy, khai vào chỉ tổ bê secret sang container không cần tới.
+
+`NODE_ENV` / `PORT` / `HOSTNAME` / `TRUST_PROXY` nằm ở `environment:` trong compose, **không**
+đặt trong `.env`: chúng là hằng số từng service và `environment:` luôn thắng `env_file:`.
+
+Kiểm tra trước khi `up` — `env_file` không kiểm tra biến thiếu, phải soát tay:
+
+```sh
+grep -cE '^(DATABASE_URL|JWT_SECRET|CSRF_SECRET|ALLOWED_ORIGINS)=.+' .env   # phải = 4
+grep -c 'REPLACE_WITH\|CHANGE_ME' .env                                     # phải = 0
 ```
 
 - `DATABASE_URL` — DB nằm trên chính host thì dùng `host.docker.internal:5432`
@@ -294,10 +310,9 @@ chmod 600 .env.prod
 ### 4. Pull · migrate · up
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file .env.prod pull
-docker compose -f docker-compose.prod.yml --env-file .env.prod \
-  --profile migrate run --rm migrate           # prisma migrate deploy
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml --profile migrate run --rm migrate
+docker compose -f docker-compose.prod.yml up -d
 ```
 
 Service `migrate` nằm trong profile riêng nên `up -d` **không** tự chạy migration —
@@ -307,7 +322,7 @@ Seed admin (chỉ lần đầu) — **bắt buộc truyền `ADMIN_INIT_PASSWORD
 `run_seed.js:21` rơi về mật khẩu mặc định `123456`:
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file .env.prod \
+docker compose -f docker-compose.prod.yml \
   exec -e ADMIN_INIT_PASSWORD='<mật khẩu mạnh>' backend node run_seed.js
 ```
 
@@ -349,12 +364,11 @@ curl -s -o /dev/null -w "%{http_code}\n" https://<domain>/api/v1/prs   # 401 (ch
 ### 7. Cập nhật phiên bản
 
 ```sh
-vi .env.prod                                             # đổi IMAGE_TAG
-docker compose -f docker-compose.prod.yml --env-file .env.prod pull
-docker compose -f docker-compose.prod.yml --env-file .env.prod \
-  --profile migrate run --rm migrate                     # nếu có migration mới
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+vi .env                                                  # đổi IMAGE_TAG
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml --profile migrate run --rm migrate   # nếu có migration mới
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-Rollback = đổi `IMAGE_TAG` về SHA cũ rồi `pull` + `up -d`. Migration **không** tự lùi —
+Rollback = đổi `IMAGE_TAG` trong `.env` về SHA cũ rồi `pull` + `up -d`. Migration **không** tự lùi —
 phải có script hoàn tác riêng.
