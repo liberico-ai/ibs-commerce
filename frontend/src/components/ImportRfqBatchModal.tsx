@@ -15,7 +15,7 @@ import { toast } from 'react-hot-toast';
 import { PROJECTS } from '@/context/ProjectContext';
 import { ensureCsrfToken } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 
 interface CreatedBid {
   bidId: string;

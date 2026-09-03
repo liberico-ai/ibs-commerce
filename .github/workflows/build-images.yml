@@ -1,0 +1,105 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Build & push Docker image lên GHCR
+#   ghcr.io/<owner>/<repo>/backend   ← backend/Dockerfile
+#   ghcr.io/<owner>/<repo>/frontend  ← frontend/Dockerfile
+#
+# Trigger: push nhánh `prod`, tag v*, hoặc chạy tay (workflow_dispatch).
+# Nhánh `prod` là nhánh phát hành — chỉ nhánh này sinh image, KHÔNG build từ `main`.
+# Deploy: docker-compose.prod.yml đọc IMAGE_PREFIX + IMAGE_TAG từ .env.prod.
+# ─────────────────────────────────────────────────────────────────────────────
+name: Build & Push Images (GHCR)
+
+on:
+  push:
+    branches: [prod]
+    tags: ['v*']
+    # KHÔNG dùng `paths:` — push tag trỏ vào commit đã có sẽ bị filter loại
+    # (commit list rỗng) → release không build được.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag bổ sung cho image (vd: hotfix-1). Bỏ trống = chỉ tag mặc định'
+        required: false
+        type: string
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: ./backend
+          - name: frontend
+            context: ./frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # GHCR yêu cầu image name viết thường — repo name có thể có chữ hoa
+      - name: Chuẩn hoá image name
+        id: img
+        run: echo "name=${REGISTRY}/${GITHUB_REPOSITORY,,}/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadata (tags + labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.img.outputs.name }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long
+            # `latest` gắn theo nhánh prod, KHÔNG theo default branch (main)
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/prod' }}
+            type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+
+      - name: Build & push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.context }}/Dockerfile
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          # Frontend: build với API URL rỗng → browser gọi relative /api/v1/...
+          # (Nginx host proxy /api → backend, FE & BE cùng origin)
+          build-args: |
+            NEXT_PUBLIC_API_URL=
+
+      - name: Tóm tắt
+        run: |
+          {
+            echo "### ${{ matrix.name }} pushed"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

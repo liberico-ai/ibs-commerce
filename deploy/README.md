@@ -2,6 +2,16 @@
 
 Stack: PostgreSQL 17 · Backend (Express/Prisma) · Frontend (Next.js 16 standalone) · Nginx reverse proxy — đóng gói bằng Docker Compose.
 
+
+> **Hai chế độ triển khai:**
+> | | File | Postgres | Nginx | Image |
+> |---|---|---|---|---|
+> | **All-in-one** (staging/1 máy) | `docker-compose.yml` | trong compose | trong compose | build tại chỗ |
+> | **Production** (hạ tầng có sẵn) | `docker-compose.prod.yml` | service riêng bên ngoài | Nginx trên host | pull từ GHCR |
+>
+> Hướng dẫn bên dưới là chế độ **all-in-one**. Production xem mục
+> [Triển khai PRODUCTION](#triển-khai-production-docker-composeprodyml) ở cuối file.
+
 ## Kiến trúc
 
 ```
@@ -210,3 +220,141 @@ docker compose restart nginx backend
 | File upload 413                             | Nginx `client_max_body_size` hoặc Multer `limits.fileSize`   |
 | CORS error trên browser                     | `ALLOWED_ORIGINS` trong `.env` khớp domain thực tế chưa?     |
 | Rate limit bắt sai IP                       | `TRUST_PROXY=1` chưa set hoặc Nginx không set X-Forwarded-For |
+
+
+---
+
+## Triển khai PRODUCTION (`docker-compose.prod.yml`)
+
+Dùng khi PostgreSQL và Nginx **đã có sẵn** trên hạ tầng — compose chỉ chạy 2 container
+`backend` + `frontend`, image kéo từ GHCR (không build trên server).
+
+```
+                  ┌──────────────────────────────┐
+  Internet →      │  Nginx trên HOST (443/80)    │   deploy/nginx/prod/ibs-commerce.conf
+                  │  · SSL · rate limit · cache  │
+                  └────┬──────────────────┬──────┘
+                       │                  │
+                 /_next/*, /            /api/*, /uploads/*
+                       │                  │
+              ┌────────▼───────┐  ┌───────▼────────┐
+              │ frontend :7211 │  │ backend :7210  │   docker-compose.prod.yml
+              │ (container)    │  │ (container)    │   image: ghcr.io/...
+              └────────────────┘  └───────┬────────┘
+                                          │ DATABASE_URL
+                                  ┌───────▼────────┐
+                                  │ PostgreSQL     │   service riêng, ngoài compose
+                                  └────────────────┘
+```
+
+### 1. Image trên GHCR
+
+GitHub Actions [`build-images.yml`](../.github/workflows/build-images.yml) build & push khi
+push nhánh **`prod`** hoặc tag `v*`, hoặc chạy tay ở tab **Actions → Build & Push Images (GHCR)**.
+`main` **không** sinh image — muốn phát hành thì merge `main` → `prod`:
+
+```sh
+git checkout prod && git merge --ff-only main && git push origin prod
+```
+
+| Image | Tag |
+|---|---|
+| `ghcr.io/<owner>/<repo>/backend` | `prod`, `latest`, `sha-<full-sha>`, `v1.2.3`, `1.2`, … |
+| `ghcr.io/<owner>/<repo>/frontend` | như trên |
+
+`latest` chỉ gắn cho commit trên nhánh `prod`, nên `IMAGE_TAG=latest` trong `.env.prod`
+luôn trỏ đúng bản phát hành mới nhất.
+
+Frontend build với `NEXT_PUBLIC_API_URL=` (rỗng) → browser gọi **đường dẫn tương đối**
+`/api/v1/...`, Nginx proxy sang backend ⇒ FE và BE **cùng origin**, cookie phiên +
+CSRF hoạt động, image dùng lại được cho mọi domain.
+
+### 2. Đăng nhập GHCR trên server
+
+Package GHCR mặc định là private → tạo PAT (classic) scope `read:packages`:
+
+```sh
+echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
+```
+
+### 3. Cấu hình env
+
+```sh
+cp .env.prod.example .env.prod
+vi .env.prod        # DATABASE_URL, JWT_SECRET, CSRF_SECRET, ALLOWED_ORIGINS, IMAGE_PREFIX
+chmod 600 .env.prod
+```
+
+- `DATABASE_URL` — DB nằm trên chính host thì dùng `host.docker.internal:5432`
+  (compose đã map sẵn `host-gateway`). Password có ký tự đặc biệt phải URL-encode (`!` → `%21`).
+- `IMAGE_TAG` — khi go-live nên ghim `sha-<full-sha>` hoặc tag release thay vì `latest`.
+- `BIND_ADDR` — mặc định `127.0.0.1`: cổng 7210/7211 chỉ Nginx cùng host gọi được.
+  Nginx ở máy khác → đổi `0.0.0.0` **và** whitelist IP bằng firewall.
+
+### 4. Pull · migrate · up
+
+```sh
+docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod \
+  --profile migrate run --rm migrate           # prisma migrate deploy
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+Service `migrate` nằm trong profile riêng nên `up -d` **không** tự chạy migration —
+schema chỉ đổi khi chạy tay, đúng nguyên tắc DDL có kiểm soát.
+
+Seed admin (chỉ lần đầu) — **bắt buộc truyền `ADMIN_INIT_PASSWORD`**, nếu bỏ trống
+`run_seed.js:21` rơi về mật khẩu mặc định `123456`:
+
+```sh
+docker compose -f docker-compose.prod.yml --env-file .env.prod \
+  exec -e ADMIN_INIT_PASSWORD='<mật khẩu mạnh>' backend node run_seed.js
+```
+
+### 5. Nginx trên host
+
+File vhost **chỉ khai báo `listen 80`** — phần SSL để certbot tự thêm.
+
+```sh
+sudo cp deploy/nginx/prod/ibs-commerce.conf /etc/nginx/conf.d/ibs-commerce.conf
+sudo sed -i 's/procurement.example.com/<domain thật>/g' /etc/nginx/conf.d/ibs-commerce.conf
+sudo nginx -t && sudo systemctl reload nginx      # chạy được ngay trên HTTP
+
+sudo certbot --nginx -d <domain thật>             # certbot chèn listen 443 ssl + cert
+```
+
+`certbot --nginx` sửa thẳng vào server block trên: thêm `listen 443 ssl`, hai dòng
+`ssl_certificate*`, và sinh thêm block redirect 80 → 443. Gia hạn tự động qua
+`certbot.timer` (`systemctl status certbot.timer` để kiểm tra).
+
+Sau khi có cert, mở dòng HSTS đang comment trong file rồi `nginx -t && systemctl reload nginx`.
+
+⚠️ **Đăng nhập chỉ hoạt động khi đã có HTTPS.** Backend chạy `NODE_ENV=production` đặt cookie
+phiên `secure: true` + `sameSite: strict` — trình duyệt sẽ vứt cookie nếu trang còn ở HTTP.
+Chạy certbot xong mới UAT.
+
+Nếu server đã có `limit_req_zone` / `map` trùng tên → xoá 3 block đầu file để tránh
+lỗi *duplicate zone*.
+
+### 6. Kiểm tra
+
+```sh
+curl -s http://127.0.0.1:7210/health                    # {"status":"ok",...}
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:7211    # 307 → /login
+curl -s http://<domain>/health                           # qua Nginx (trước certbot)
+curl -s https://<domain>/health                          # sau certbot
+curl -s -o /dev/null -w "%{http_code}\n" https://<domain>/api/v1/prs   # 401 (chưa auth)
+```
+
+### 7. Cập nhật phiên bản
+
+```sh
+vi .env.prod                                             # đổi IMAGE_TAG
+docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod \
+  --profile migrate run --rm migrate                     # nếu có migration mới
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+Rollback = đổi `IMAGE_TAG` về SHA cũ rồi `pull` + `up -d`. Migration **không** tự lùi —
+phải có script hoàn tác riêng.

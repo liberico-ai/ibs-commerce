@@ -1,0 +1,103 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# IBS Procurement — PRODUCTION stack (chỉ 2 service: backend · frontend)
+#
+# KHÁC docker-compose.yml (all-in-one):
+#   · KHÔNG có postgres  → dùng PostgreSQL service riêng (DATABASE_URL trỏ tới)
+#   · KHÔNG có nginx     → dùng Nginx cài sẵn trên host
+#                          (config: deploy/nginx/prod/ibs-commerce.conf)
+#   · KHÔNG build từ code → pull image dựng sẵn từ GHCR
+#
+# Host port mapping:  backend 7210 → 5005 · frontend 7211 → 3000
+#
+# Deploy:
+#   1. cp .env.prod.example .env.prod   → điền giá trị thật
+#   2. echo $GHCR_TOKEN | docker login ghcr.io -u <user> --password-stdin
+#   3. docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   4. docker compose -f docker-compose.prod.yml --env-file .env.prod \
+#        --profile migrate run --rm migrate          # prisma migrate deploy
+#   5. docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#   6. curl -s localhost:7210/health && curl -sI localhost:7211
+# ─────────────────────────────────────────────────────────────────────────────
+
+x-common: &common
+  restart: unless-stopped
+  # DB / Nginx nằm ngoài compose — nếu chúng chạy trên chính host này thì
+  # dùng host.docker.internal trong DATABASE_URL.
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+  logging:
+    driver: json-file
+    options:
+      max-size: '20m'
+      max-file: '5'
+
+services:
+  # ─── Backend (Express + Prisma) ─────────────────────────────────────────────
+  backend:
+    <<: *common
+    image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/backend:${IMAGE_TAG:-latest}
+    container_name: ibshi_backend
+    environment:
+      NODE_ENV: production
+      PORT: 5005
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET is required}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS is required}
+      API_BASE_URL: ${API_BASE_URL:-http://127.0.0.1:5005}
+      # Nginx host đứng trước → tin X-Forwarded-* 1 hop (rate-limit + secure cookie)
+      TRUST_PROXY: '1'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      # Mặc định chỉ mở loopback vì Nginx chạy cùng host.
+      # Nginx ở máy khác → đặt BIND_ADDR=0.0.0.0 và chặn bằng firewall.
+      - '${BIND_ADDR:-127.0.0.1}:7210:5005'
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - ibshi_net
+
+  # ─── Frontend (Next.js standalone) ──────────────────────────────────────────
+  # Image build với NEXT_PUBLIC_API_URL='' → browser gọi relative /api/v1/...
+  # Nginx host proxy /api → backend, nên FE và BE cùng origin (cookie hoạt động).
+  frontend:
+    <<: *common
+    image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/frontend:${IMAGE_TAG:-latest}
+    container_name: ibshi_frontend
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '${BIND_ADDR:-127.0.0.1}:7211:3000'
+    networks:
+      - ibshi_net
+
+  # ─── One-shot: prisma migrate deploy (profile `migrate`, không tự chạy) ──────
+  migrate:
+    image: ${IMAGE_PREFIX:-ghcr.io/liberico-ai/ibs-commerce}/backend:${IMAGE_TAG:-latest}
+    container_name: ibshi_migrate
+    profiles: ['migrate']
+    restart: 'no'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+    entrypoint: ['/sbin/tini', '--']
+    # Gọi thẳng build/index.js — không qua npx để tránh npx tải prisma từ registry
+    command: ['node', 'node_modules/prisma/build/index.js', 'migrate', 'deploy']
+    networks:
+      - ibshi_net
+
+networks:
+  ibshi_net:
+    driver: bridge
+
+volumes:
+  uploads:
+    driver: local

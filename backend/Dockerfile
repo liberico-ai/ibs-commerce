@@ -38,6 +38,8 @@ COPY --from=prod-deps --chown=ibshi:ibshi /app/node_modules ./node_modules
 # Prisma CLI binary từ full deps (để chạy `npx prisma migrate deploy`)
 COPY --from=deps --chown=ibshi:ibshi /app/node_modules/prisma ./node_modules/prisma
 COPY --from=deps --chown=ibshi:ibshi /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
+# Symlink .bin/prisma → ../prisma/build/index.js, để `npx prisma migrate deploy` chạy được
+COPY --from=deps --chown=ibshi:ibshi /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
 
 COPY --chown=ibshi:ibshi src ./src
 COPY --chown=ibshi:ibshi prisma ./prisma

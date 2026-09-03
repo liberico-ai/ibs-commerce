@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import type { BidAnalysisRow } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 
 interface BidRowActionsProps {
   bid: BidAnalysisRow;

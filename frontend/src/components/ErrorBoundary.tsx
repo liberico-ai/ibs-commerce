@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(err: Error, errInfo: { componentStack?: string }) {
     // Best-effort report to backend (S1-4 — backend endpoint stub for now)
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
       void fetch(`${apiUrl}/api/v1/client-errors`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

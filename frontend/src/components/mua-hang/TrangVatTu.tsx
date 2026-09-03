@@ -30,7 +30,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import type { PRDetail, PRStatus, FabricationCategory, ContractDetail } from '@/types/procurement';
 import { FAB_CATEGORIES_I090, FAB_CATEGORIES_I095 } from '@/lib/mockPRData';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 import { PROJECTS, type Project } from '@/context/ProjectContext';
 
 // ─── Quy trình mua sắm 6 bước ────────────────────────────────────────────────

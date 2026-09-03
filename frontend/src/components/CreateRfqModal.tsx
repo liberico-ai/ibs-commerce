@@ -16,7 +16,7 @@ import { PROJECTS } from '@/context/ProjectContext';
 import { ensureCsrfToken } from '@/lib/api';
 import { BidCodeDisplay } from './BidCodeDisplay';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 
 interface PrItem {
   id: string;

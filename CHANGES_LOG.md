@@ -22,6 +22,72 @@
 
 ---
 
+## 2026-09-03
+
+### 2026-09-03 | infra: bộ triển khai PRODUCTION — compose 2 service, image GHCR, Nginx host
+
+**What:** Tách chế độ triển khai production khỏi `docker-compose.yml` (all-in-one).
+Bản production **không** dựng Postgres và Nginx (hạ tầng đã có service riêng), **không**
+build tại chỗ mà kéo image dựng sẵn từ GHCR. Backend mở cổng host **7210**, frontend **7211**;
+Nginx trên host proxy vào 2 cổng đó.
+
+**Files:**
+  - `docker-compose.prod.yml` (mới) — 2 service `backend`/`frontend` + service `migrate`
+    trong profile riêng (chạy tay `prisma migrate deploy`, `up -d` không tự chạy).
+    Cổng mặc định bind `127.0.0.1` (`BIND_ADDR`) để chỉ Nginx cùng host gọi được;
+    `extra_hosts: host.docker.internal` để với tới Postgres chạy trên host.
+  - `.env.prod.example` (mới) — `IMAGE_PREFIX`/`IMAGE_TAG`, `DATABASE_URL` trỏ DB ngoài,
+    `JWT_SECRET`, `CSRF_SECRET`, `ALLOWED_ORIGINS`, `BIND_ADDR`.
+  - `deploy/nginx/prod/ibs-commerce.conf` (mới) — vhost cho Nginx **trên host**:
+    upstream `127.0.0.1:7210/7211`, **chỉ `listen 80`** — SSL để `certbot --nginx` tự chèn
+    (`listen 443 ssl` + cert + block redirect); HSTS để sẵn dạng comment, mở sau khi có cert.
+    Rate limit login 1r/s · api 20r/s,
+    `client_max_body_size 35M`, cache `/_next/static/`, `map $http_upgrade` đúng chuẩn
+    (bản trong `deploy/nginx/conf.d/_proxy_params.conf` set `Connection: upgrade` cho
+    **mọi** request — sai với upstream keepalive).
+  - `.github/workflows/build-images.yml` (mới) — matrix build backend+frontend, push
+    `ghcr.io/<owner>/<repo>/{backend,frontend}`. Trigger: push nhánh **`prod`** hoặc tag `v*`
+    — `main` KHÔNG sinh image, phát hành = merge `main` → `prod`. Tag `latest` gắn theo
+    điều kiện `github.ref == refs/heads/prod` (không dùng `is_default_branch` vì default
+    branch vẫn là `main`). Ngoài ra tag theo branch/tag/semver/`sha-<full>`,
+    cache `type=gha` tách scope. Cố ý **không** dùng `paths:` vì push tag trỏ vào commit đã có
+    sẽ bị filter loại → release không build được.
+  - `backend/Dockerfile:42` — copy thêm symlink `node_modules/.bin/prisma` từ stage `deps`.
+    Trước đó `prisma` là devDependency nên stage runtime không có `.bin/prisma`;
+    `npx prisma migrate deploy` (đang ghi trong docker-compose.yml) sẽ rơi vào nhánh tải
+    package từ registry lúc chạy.
+  - `frontend/src/**` (9 file) — `NEXT_PUBLIC_API_URL || 'http://localhost:5005'` →
+    `?? '...'`. **Đây là điểm chặn thật:** image production build với
+    `NEXT_PUBLIC_API_URL=` (chuỗi rỗng) để FE gọi đường dẫn tương đối; với `||` chuỗi rỗng
+    là falsy nên 9 chỗ này vẫn trỏ `http://localhost:5005` → hỏng trên prod.
+    `lib/api.ts` vốn đã dùng `??` — nay thống nhất toàn bộ.
+  - `deploy/README.md` — thêm mục "Triển khai PRODUCTION" (GHCR login, env, pull/migrate/up,
+    cài vhost Nginx, verify, nâng cấp/rollback theo `IMAGE_TAG`).
+  - `.gitignore` — thêm `.env.prod`.
+
+**Verify:**
+```sh
+docker compose -f docker-compose.prod.yml --env-file .env.prod.example config   # OK
+docker run --rm -v $PWD/deploy/nginx/prod/ibs-commerce.conf:/etc/nginx/conf.d/x.conf:ro \
+  nginx:1.27-alpine nginx -t                                                     # syntax is ok
+python3 -c "import yaml;yaml.safe_load(open('.github/workflows/build-images.yml'))"  # OK
+grep -rn "NEXT_PUBLIC_API_URL ||" frontend/src | wc -l                           # 0
+```
+Chưa chạy được `npm run typecheck` / build image thật: máy hiện tại chưa cài
+`frontend/node_modules` và `backend/node_modules`. Sửa `||`→`??` không đổi kiểu dữ liệu
+(`string | undefined` → `string`), nhưng vẫn cần chạy CI trước khi go-live.
+
+**Rollback:**
+```sh
+git checkout -- backend/Dockerfile frontend/src .gitignore deploy/README.md
+rm -f docker-compose.prod.yml .env.prod.example .github/workflows/build-images.yml
+rm -rf deploy/nginx/prod
+```
+Trên server đã deploy: đổi `IMAGE_TAG` về SHA cũ → `pull` + `up -d`;
+`docker-compose.yml` (all-in-one) không bị đụng.
+
+---
+
 ## 2026-08-17
 
 ### 2026-08-17 | fix(ui): chuyển LỐI TẮT LIÊN BƯỚC 1b/1c về đúng màn Yêu cầu mua

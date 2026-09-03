@@ -98,3 +98,6 @@ coverage/
 # Uploaded files
 uploads/
 tmp/
+
+# Production compose env (docker-compose.prod.yml)
+.env.prod

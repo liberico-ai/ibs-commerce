@@ -17,7 +17,7 @@ import { AlertFilterBar } from './_components/AlertFilterBar';
 import { AlertTable } from './_components/AlertTable';
 import type { AlertRecord, AlertSummary, Severity } from './_components/types';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 
 export default function AlertsPage() {
   const router = useRouter();
