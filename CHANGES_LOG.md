@@ -24,6 +24,46 @@
 
 ## 2026-09-03
 
+### 2026-09-03 | fix(build): vá 2 lỗi chặn build image trên GitHub Actions
+
+**What:** Lần build đầu trên GHCR fail. Hai lỗi nối tiếp nhau, cả hai đều là lỗi cũ
+nằm sẵn trong repo chứ không phải do bộ deploy sinh ra — chỉ là Docker build là chỗ
+đầu tiên chạy `npm ci` + `next build` nên mới lộ.
+
+**Lỗi 1 — `npm ci` từ chối chạy (EUSAGE), `frontend/Dockerfile:11`**
+`frontend/package-lock.json` lệch `package.json`: package.json ghim cứng
+`tailwindcss` / `@tailwindcss/postcss` = **4.1.13**, lockfile giữ **4.2.2**, kéo theo
+42 gói lệch (`lightningcss` 1.32.0 vs 1.30.1, thiếu `tar`, `minipass`, `chownr`…).
+Truy lịch sử: lockfile lệch **ngay từ commit đầu `9360fc8`**, chưa từng được cập nhật
+→ `npm ci` cho frontend chưa bao giờ chạy được. Máy dev dùng `npm install` (tự vá lock
+trong máy, không ai commit lại) nên không ai thấy.
+  - `frontend/package-lock.json` — regenerate bằng `npm install --package-lock-only`.
+    Sửa lock theo package.json (KHÔNG nâng package.json lên 4.2.2) vì 4.1.13 được ghim
+    từ đầu và DEVOPS_NOTES §2.1 đã có sự cố resolver tailwind với Next 16 — không đổi
+    version tailwind trong lúc vá build. Diff chỉ chạm cây tailwind/lightningcss,
+    KHÔNG đụng next/react/axios.
+
+**Lỗi 2 — prerender fail, lộ ra sau khi qua được lỗi 1**
+`useSearchParams() should be wrapped in a suspense boundary at page "/hop-dong"`.
+Luật của Next khi prerender; `next dev` không bắt, chỉ `next build` mới bắt. Build dừng
+ở trang đầu tiên nên phải soát cả 8 trang dùng `useSearchParams`, thấy 6 trang thiếu:
+  - `frontend/src/app/{hop-dong,lich-su-mua-hang,kiem-tra-ton-kho,thanh-toan,warehouse,lam-ro-ky-thuat}/page.tsx`
+    — tách thân trang thành `XxxContent`, default export thành wrapper `<Suspense>`,
+    đúng khuôn sẵn có ở `bao-gia/page.tsx` và `duyet/page.tsx` (2 trang này đã đúng từ trước).
+    Không đổi một dòng logic nào, chỉ đổi tên hàm + bọc thêm.
+
+**Verify:**
+```sh
+docker build --build-arg NEXT_PUBLIC_API_URL= -f frontend/Dockerfile frontend   # exit 0
+# → Compiled successfully · TypeScript OK · 24/24 trang prerender · image xuất xong
+docker run -d -p 17211:3000 ibshi-frontend:verify
+curl -o /dev/null -w "%{http_code}" http://127.0.0.1:17211/                     # 307 → /login
+```
+
+**Rollback:** `git checkout -- frontend/package-lock.json frontend/src/app` — nhưng
+làm vậy là quay lại trạng thái build image KHÔNG chạy được.
+
+
 ### 2026-09-03 | infra: bộ triển khai PRODUCTION — compose 2 service, image GHCR, Nginx host
 
 **What:** Tách chế độ triển khai production khỏi `docker-compose.yml` (all-in-one).

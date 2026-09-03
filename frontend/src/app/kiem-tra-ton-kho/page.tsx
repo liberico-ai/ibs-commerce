@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import {
@@ -54,7 +54,7 @@ function StockBar({ reqQty, available }: { reqQty: number; available: number }) 
   );
 }
 
-export default function KiemTraTonKhoPage() {
+function KiemTraTonKhoContent() {
   const searchParams = useSearchParams();
   const prId = searchParams.get('prId') || '';
 
@@ -607,5 +607,13 @@ export default function KiemTraTonKhoPage() {
       )}
       </div>
     </div>
+  );
+}
+
+export default function KiemTraTonKhoPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <KiemTraTonKhoContent />
+    </Suspense>
   );
 }

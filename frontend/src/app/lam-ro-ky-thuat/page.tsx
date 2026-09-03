@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   fetchTechThreadsByPR,
@@ -510,7 +510,7 @@ function BieuMauNeuYeuCau({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function LamRoKyThuatPage() {
+function LamRoKyThuatContent() {
   const searchParams = useSearchParams();
   const prId = searchParams.get('prId') || '';
   const { project: duAnThanhBen } = useWorkspace();
@@ -780,5 +780,13 @@ export default function LamRoKyThuatPage() {
       )}
       </div>
     </div>
+  );
+}
+
+export default function LamRoKyThuatPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <LamRoKyThuatContent />
+    </Suspense>
   );
 }

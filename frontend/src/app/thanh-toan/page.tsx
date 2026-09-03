@@ -8,7 +8,7 @@
  * Upload Excel để parse + import.
  */
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import {
@@ -39,7 +39,7 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   OVERDUE: { label: 'Quá hạn', cls: 'bg-red-100 text-red-700 border-red-300' },
 };
 
-export default function ThanhToanPage() {
+function ThanhToanContent() {
   const router = useRouter();
   const [schedules, setSchedules] = useState<PaymentScheduleRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -553,5 +553,13 @@ export default function ThanhToanPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ThanhToanPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <ThanhToanContent />
+    </Suspense>
   );
 }

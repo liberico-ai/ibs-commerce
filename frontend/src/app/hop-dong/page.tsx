@@ -7,7 +7,7 @@
  * Phân biệt DOM/IMP với fields đầy đủ.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { fetchContracts, type ContractRow } from '@/lib/api';
@@ -28,7 +28,7 @@ const fmtMoney = (v: number, currency = 'VND') => {
   return v.toLocaleString('vi-VN');
 };
 
-export default function HopDongPage() {
+function HopDongContent() {
   const router = useRouter();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -447,5 +447,13 @@ export default function HopDongPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function HopDongPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <HopDongContent />
+    </Suspense>
   );
 }

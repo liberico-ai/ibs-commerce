@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   fetchPurchaseHistory,
@@ -118,7 +118,7 @@ function PriceTrendChart({ transactions }: { transactions: PurchaseHistoryTransa
   );
 }
 
-export default function LichSuMuaHangPage() {
+function LichSuMuaHangContent() {
   const searchParams = useSearchParams();
   const initialCodes = searchParams.get('itemCodes') || '';
 
@@ -389,5 +389,13 @@ export default function LichSuMuaHangPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LichSuMuaHangPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <LichSuMuaHangContent />
+    </Suspense>
   );
 }

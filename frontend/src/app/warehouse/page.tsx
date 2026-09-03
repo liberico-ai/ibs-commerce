@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, Fragment } from 'react';
+import { useEffect, useState, useCallback, Fragment, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import {
@@ -49,7 +49,7 @@ const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('vi-V
 const fmtWeight = (kg: number) =>
   kg >= 1000 ? `${(kg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}t` : `${fmtNum(kg)}kg`;
 
-export default function WarehousePage() {
+function WarehouseContent() {
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -701,5 +701,13 @@ export default function WarehousePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function WarehousePage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-400">Đang tải...</div>}>
+      <WarehouseContent />
+    </Suspense>
   );
 }
