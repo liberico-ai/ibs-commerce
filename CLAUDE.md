@@ -145,12 +145,62 @@ cd "VẬT TƯ" && mkdir -p node_modules && cd node_modules \
 
 ## 🔥 RULE CỨNG #6 — Schema migration KHÔNG dùng `prisma migrate dev`
 
-Sẽ reset DB → mất data 1,578 BID_QUOTE + 1,416 INVOICE + 4,440 Materials. Dùng:
+Sẽ reset DB → mất data 1,578 BID_QUOTE + 1,416 INVOICE + 4,440 Materials.
+
+**Ba bước, KHÔNG được bỏ bước 2.** Chạy `psql` xong mà không lưu thành migration là DB có
+thay đổi còn repo thì không — máy khác dựng lên sẽ thiếu, mà `migrate status` vẫn báo
+"up to date" nên không ai phát hiện.
+
 ```sh
+# 1. Sinh SQL từ chênh lệch DB ↔ schema
 npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > /tmp/migration.sql
-psql -U vpi_user -d vpi_procurement -1 -f /tmp/migration.sql
-npx prisma generate  # Để Prisma client pickup field mới
+
+# 2. LƯU THÀNH MIGRATION (bước hay bị bỏ)
+mkdir -p prisma/migrations/$(date +%Y%m%d%H%M%S)_<ten_ngan_gon>
+#    → chép /tmp/migration.sql vào đó, SỬA LẠI CHO IDEMPOTENT (xem dưới)
+#    → chạy migration đó bằng psql thay vì chạy file /tmp
+npx prisma migrate resolve --applied <ten_thu_muc_migration>   # ghi vào sổ
+
+# 3. Cho Prisma client nhận field mới
+npx prisma generate
 ```
+
+### Viết cho IDEMPOTENT — bắt buộc
+
+Máy dev cũ đã áp tay, máy mới thì chưa. Migration phải chạy được trên CẢ HAI:
+
+```sql
+CREATE TABLE IF NOT EXISTS "Ten" (...);
+ALTER TABLE "Ten" ADD COLUMN IF NOT EXISTS "cot" TEXT;
+CREATE INDEX IF NOT EXISTS "ten_idx" ON "Ten"("cot");
+```
+
+Khoá ngoại KHÔNG có `IF NOT EXISTS` — phải bọc, không thì lần chạy thứ hai đổ:
+
+```sql
+DO $ BEGIN
+  ALTER TABLE "A" ADD CONSTRAINT "A_b_fkey" FOREIGN KEY ("bId") REFERENCES "B"("id");
+EXCEPTION WHEN duplicate_object THEN NULL; END $;
+```
+
+Idempotent ≠ không bao giờ báo lỗi. Chỉ mục UNIQUE trên bảng đang có dữ liệu trùng thì
+**cứ để nó đổ** — đó là dấu hiệu dữ liệu sai, phải dọn trước, không nuốt lỗi rồi chạy tiếp.
+
+### Kiểm tra: `migrate status` KHÔNG đủ tin
+
+`migrate status` chỉ đối chiếu sổ migration với thư mục `prisma/migrations` — nó **không**
+nhìn vào bảng thật. Lệnh duy nhất nói thật:
+
+```sh
+npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
+# rỗng = khớp · ra SQL = DB đang lệch so với schema
+```
+
+> **Đã trả giá 11/09/2026:** nối đường đồng bộ với ERP, đẩy dữ liệu đổ 422 ba lần liên tiếp —
+> thiếu `PurchaseRequisition.docNo`, rồi `PrDetail.matCode`, rồi thiếu hẳn bảng `MatCode`.
+> Đo ra 58 dòng SQL chênh: 2 bảng + 9 cột + 7 chỉ mục, tích từ tháng 8/2026. Suốt thời gian
+> đó `migrate status` vẫn báo "Database schema is up to date!".
+> Bản vá: `prisma/migrations/20260911000000_sync_drift_matcode_accounting`.
 
 Sau khi schema change → restart backend (kill + nohup) vì hot-reload không pickup Prisma client thay đổi.
 
