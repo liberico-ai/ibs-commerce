@@ -1809,6 +1809,14 @@ async function createPoFromBid(req, res, next) {
       }
     }
 
+    // Báo đơn hàng sang ERP để ERP cộng vào ngân sách đã cam kết của dự án.
+    // Chạy SAU khi đã trả lời người dùng thì tốt hơn, nhưng ở đây await luôn để cảnh báo
+    // hiện ngay trên màn hình — TM cần biết ERP đã nhận chưa, chứ không phải đi hỏi sau.
+    const canhBaoErp = await baoPoSangErp(id, result).catch((e) => {
+      (req.log || logger).warn({ err: e.message }, '[erp] báo PO sang ERP hỏng');
+      return ['Chưa báo được đơn hàng sang ERP — ngân sách bên đó chưa cập nhật'];
+    });
+
     res.status(201).json({
       success: true,
       data: {
@@ -1817,10 +1825,67 @@ async function createPoFromBid(req, res, next) {
         purchaseOrders: result,
         totalPOs: result.length,
       },
+      warnings: canhBaoErp,
     });
   } catch (err) {
     next(err);
   }
+}
+
+/**
+ * Đẩy các đơn hàng vừa tạo sang ERP.
+ *
+ * Gửi từng PO một chứ không gộp: ERP cộng ngân sách theo từng đơn, mà một đơn hỏng thì
+ * những đơn còn lại vẫn phải sang được.
+ */
+async function baoPoSangErp(bidId, createdPOs) {
+  const { guiErp } = require('../lib/erpWebhook');
+  const canhBao = [];
+
+  for (const tomTat of createdPOs) {
+    // Đơn hàng bên này không có bảng dòng riêng — dòng nằm ở ContractDetail. Mã dự án cũng
+    // không gắn thẳng vào PO mà đi qua đợt báo giá.
+    const po = await prisma.purchaseOrder.findUnique({
+      where: { id: tomTat.id },
+      include: {
+        bid: { select: { bidCode: true, project: { select: { code: true } } } },
+        contractDetails: {
+          include: { prDetail: { select: { itemCode: true, itemName: true, uom: true } } },
+        },
+      },
+    });
+    if (!po) continue;
+
+    const maDuAn = po.bid?.project?.code || '';
+    if (!maDuAn) {
+      canhBao.push(`Đơn ${po.poCode} chưa gắn dự án — ERP không cộng được vào ngân sách`);
+    }
+
+    const kq = await guiErp('po.upserted', {
+      remoteId: po.id,
+      poCode: po.poCode,
+      projectCode: maDuAn,
+      // Bên này định danh NCC bằng TÊN, chưa có mã chuẩn. Dùng tên làm mã để ERP còn nối
+      // được; khi nào sổ mã NCC thống nhất thì đổi sang mã thật.
+      vendorCode: po.vendorName || '',
+      vendorName: po.vendorName || '',
+      status: po.status || 'ISSUED',
+      currency: po.currency || 'VND',
+      totalValue: Number(po.totalValue) || 0,
+      orderDate: (po.issuedAt || po.createdAt || new Date()).toISOString(),
+      lines: (po.contractDetails || []).map((d) => ({
+        itemCode: d.prDetail?.itemCode || '',
+        itemName: d.prDetail?.itemName || '',
+        profile: d.actualProfile || null,
+        grade: d.actualGrade || null,
+        uom: d.prDetail?.uom || '',
+        quantity: Number(d.contractQty) || 0,
+        unitPrice: Number(d.unitPriceNoVAT) || 0,
+      })),
+    });
+    if (!kq.ok) canhBao.push(`Đơn ${po.poCode} chưa sang được ERP: ${kq.lyDo}`);
+  }
+  return canhBao;
 }
 
 // ─── EXPORT RFQ to Excel (2 sheets professional) ────────────────────────────

@@ -231,6 +231,9 @@ router.delete('/bid-analyses/:id', verifyToken, cancelBidAnalysis);
 router.get('/bid-analyses/:id/export-rfq', verifyToken, exportRfqExcel);
 // Workflow Bước 5 → Bước 6 — tạo PO từ BID đã duyệt NCC (group items theo vendor)
 router.post('/bid-analyses/:id/create-po', verifyToken, createPoFromBid);
+// Trình BGĐ duyệt — BGĐ làm việc bên ERP, bên này chỉ gửi trọn bảng so giá sang.
+router.post('/bid-analyses/:id/submit-to-erp', verifyToken,
+  require('../controllers/erpApprovalController').trinhDuyet);
 
 // ─── F-BID-A Phase A v3: 5 selection modes ───────────────────────────────────
 router.patch('/bid-analyses/:id/selection-mode', verifyToken, setSelectionMode);
