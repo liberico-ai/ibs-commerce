@@ -207,6 +207,12 @@ app.get('/metrics', async (req, res) => {
 // ─── Global API rate limit ───────────────────────────────────────────────────
 app.use('/api/', apiLimiter);
 
+// ─── Đường đồng bộ với ERP ───────────────────────────────────────────────────
+// Mount TRƯỚC lớp CSRF: ERP là máy gọi máy, không có cookie nên không có gì để CSRF bảo vệ,
+// mà lớp CSRF thì sẽ chặn thẳng mọi POST không kèm token của trình duyệt.
+// Nó tự xác thực bằng khoá dịch vụ ERP_SYNC_KEY (middleware/erpAuth.js).
+app.use('/api/v1/sync', require('./routes/erpSyncRoutes'));
+
 // ─── CSRF protection (S2-1) ──────────────────────────────────────────────────
 // Skip cho: token-issue endpoint, login (pre-auth), client-errors reporter.
 // csrf-csrf đã ignore GET/HEAD/OPTIONS mặc định, FE chỉ cần header trên mutating.
