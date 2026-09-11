@@ -120,6 +120,9 @@ async function nhuCau(req, res) {
   const prRef = `ERP-${projectCode}`;
   let dem = 0;
   await prisma.$transaction(async (tx) => {
+    // KHÔNG ghi docNo/revNo: hai cột đó thuộc chuyện "lần dự trù" của phiếu do người lập,
+    // không dính gì tới nhu cầu ERP đẩy sang. Ghi thừa chỉ thêm chỗ để hỏng — và đã hỏng
+    // thật: có DB chưa chạy phần DDL áp tay của hai cột này nên upsert đổ 422.
     const pr = await tx.purchaseRequisition.upsert({
       where: { prRef },
       create: {
@@ -127,8 +130,6 @@ async function nhuCau(req, res) {
         projectId: p.id,
         department: 'ERP',
         status: 'DRAFT',
-        docNo: prRef,
-        revNo: 0,
       },
       update: { projectId: p.id },
       select: { id: true },
@@ -153,6 +154,10 @@ async function nhuCau(req, res) {
           // ERP không biết Thương mại đang giữ hàng nào.
           toBuyQty: sl,
         },
+        // Chỉ lấy id. Không đặt select thì Prisma đọc về MỌI cột của bảng — DB nào còn
+        // thiếu một cột mới (cột thêm tay bằng psql chưa vào migration) là đổ cả lời gọi,
+        // dù cột đó chẳng liên quan gì tới việc đang làm.
+        select: { id: true },
       });
       dem++;
     }
