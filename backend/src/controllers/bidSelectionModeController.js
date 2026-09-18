@@ -181,6 +181,11 @@ exports.upsertGroupSelection = async (req, res) => {
           selectedBy: req.user?.id || null,
         },
       });
+      // Chọn lại NCC sau khi đã trình/được duyệt → lần duyệt cũ hết khớp, kéo về EVALUATING
+      // để buộc trình BGĐ duyệt lại (khỏi tạo PO trên quyết định lỗi thời).
+      if (bid.status === 'PENDING_APPROVAL' || bid.status === 'APPROVED') {
+        await tx.bidAnalysis.update({ where: { id }, data: { status: 'EVALUATING' } });
+      }
       return { selection: sel, applied: r.count };
     });
 
@@ -303,6 +308,11 @@ exports.autoSelectMinPrice = async (req, res) => {
           where: { id: u.itemId },
           data: { selectedVendorName: u.vendorName, selectedAt: now, selectedBy: uid },
         });
+      }
+      // Chọn lại NCC sau khi đã trình/được duyệt → lần duyệt cũ hết khớp, kéo về EVALUATING
+      // để buộc trình BGĐ duyệt lại (khỏi tạo PO trên quyết định lỗi thời).
+      if (bid.status === 'PENDING_APPROVAL' || bid.status === 'APPROVED') {
+        await tx.bidAnalysis.update({ where: { id }, data: { status: 'EVALUATING' } });
       }
     });
 

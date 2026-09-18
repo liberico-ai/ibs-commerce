@@ -13,6 +13,12 @@ import { ensureCsrfToken } from '@/lib/api';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
 
+// R-17: cookie không hoạt động cross-port trên HTTP local → gắn JWT qua Authorization header.
+const authHeader = (): Record<string, string> => {
+  const t = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
+
 // ─── Types ─────────────────────────────────────────────────────────────────
 
 interface BidItem {
@@ -92,7 +98,7 @@ export function EnterVendorQuoteModal({
   const [bid, setBid] = useState<BidDetail | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/v1/bid-analyses/${bidId}`, { credentials: 'include' })
+    fetch(`${API_URL}/api/v1/bid-analyses/${bidId}`, { credentials: 'include', headers: authHeader() })
       .then((r) => r.json())
       .then((d) => {
         if (!d.success) { toast.error(d.error || 'Không tải được bid'); onClose(); return; }
@@ -191,7 +197,7 @@ function UploadTab({
       const r = await fetch(`${API_URL}/api/v1/bid-analyses/${bidId}/upload-quote`, {
         method: 'POST',
         credentials: 'include',
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+        headers: { ...authHeader(), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
         body: fd,
       });
       const data = await r.json();
@@ -228,6 +234,7 @@ function UploadTab({
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeader(),
           ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
         },
         body: JSON.stringify({
@@ -604,7 +611,7 @@ function ManualTab({
       const csrfToken = await ensureCsrfToken();
       const r = await fetch(`${API_URL}/api/v1/bid-analyses/${bidId}/quotes`, {
         method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
+        headers: { 'Content-Type': 'application/json', ...authHeader(), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
         body: JSON.stringify({ vendorName: vendorName.trim(), vendorType, currency, notes: notes.trim() || undefined, items: validItems }),
       });
       const data = await r.json();

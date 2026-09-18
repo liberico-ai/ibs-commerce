@@ -239,6 +239,24 @@ const receiveMaterial = async (req, res, next) => {
       });
     }
 
+    // Báo HÀNG VỀ sang ERP (fire-and-forget, không chặn phản hồi). ERP cộng số đã nhận lên
+    // dòng PO + ghi phiếu "chờ nhập"; KHÔNG cộng tồn — tồn chỉ tăng khi Kho nhập sau khi QC đạt.
+    require('../lib/erpWebhook')
+      .guiErp('grn.received', {
+        remoteId: result.grn.id,
+        grnCode,
+        poCode: poNumber,
+        receivedBy: req.user?.hoTen || req.user?.username || receivedBy || null,
+        receivedAt: new Date().toISOString(),
+        lines: lineItems.map((l) => ({
+          itemCode: l.itemCode,
+          itemName: l.itemName || l.itemCode,
+          quantity: Number(l.receivedQty) || 0,
+          uom: l.uom || 'kg',
+        })),
+      })
+      .catch(() => undefined);
+
     return res.status(200).json({
       success: true,
       message: `Đã tạo phiếu nhập kho ${grnCode} thành công.`,
@@ -246,6 +264,68 @@ const receiveMaterial = async (req, res, next) => {
       grn_id: result.grn.id,
       inventory_updated: result.inventoryUpdates,
       next_step: 'QC cần xác nhận GRN trước khi stock được tính vào available qty chính thức.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Mời QC (bước 5) — TM báo hàng về, mời QAQC bên ERP nghiệm thu ───────────
+// POST /api/v1/pos/:poId/request-qc  body: { note? }
+// Phân vai: MỜI QC là của Thương mại (biết hàng đã về + bao nhiêu). Nghiệm thu là của QAQC bên ERP.
+const requestQc = async (req, res, next) => {
+  try {
+    const { poId } = req.params;
+    const { note } = req.body || {};
+
+    const po = await prisma.purchaseOrder.findUnique({
+      where: { id: poId },
+      include: {
+        contractDetails: {
+          include: { prDetail: { select: { itemCode: true, itemName: true, uom: true } } },
+        },
+      },
+    });
+    if (!po) return res.status(404).json({ success: false, error: 'Không tìm thấy đơn hàng' });
+    if (!po.contractDetails || po.contractDetails.length === 0) {
+      return res.status(400).json({ success: false, error: 'Đơn hàng không có dòng nào để mời QC' });
+    }
+
+    const now = new Date();
+    // Đóng mốc "ngày mời QC" cho các dòng của PO.
+    await prisma.contractDetail.updateMany({
+      where: { purchaseOrderId: po.id },
+      data: { qcInvitationDate: now },
+    });
+
+    const lines = po.contractDetails.map((cd) => ({
+      itemCode: cd.prDetail?.itemCode || null,
+      itemName: cd.prDetail?.itemName || cd.notes || null,
+      quantity: Number(cd.deliveredQty) || Number(cd.contractQty) || 0,
+      uom: cd.prDetail?.uom || null,
+    }));
+
+    const { guiErp, cauHinh } = require('../lib/erpWebhook');
+    const kq = await guiErp('qc.requested', {
+      remoteId: po.id,
+      poCode: po.poCode,
+      requestedBy: req.user?.hoTen || req.user?.username || 'Thương mại',
+      requestedAt: now.toISOString(),
+      note: note || null,
+      lines,
+    });
+    if (!kq.ok) {
+      return res.status(502).json({
+        success: false,
+        error: `Đã ghi ngày mời QC nhưng chưa báo được sang ERP: ${kq.lyDo}`,
+        chuaCauHinh: !cauHinh().du,
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Đã mời QC cho ${po.poCode} (${lines.length} dòng) — đã báo sang ERP`,
+      inspectionId: kq.inspectionId || null,
     });
   } catch (error) {
     next(error);
@@ -405,4 +485,4 @@ const updateClarificationFlag = async (req, res, next) => {
   }
 };
 
-module.exports = { generatePO, receiveMaterial, allocateStock, confirmQC, updateClarificationFlag };
+module.exports = { generatePO, receiveMaterial, requestQc, allocateStock, confirmQC, updateClarificationFlag };

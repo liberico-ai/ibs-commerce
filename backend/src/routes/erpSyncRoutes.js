@@ -25,6 +25,7 @@ router.post('/demand-upserted', boc(c.nhuCau));
 router.post('/material-upserted', boc(c.vatTu));
 router.post('/stock-snapshot', boc(c.tonKho));
 router.post('/approval-decided', boc(c.ketQuaDuyet));
+router.post('/qc-decided', boc(c.ketQuaQC));
 
 /** Để ERP tự kiểm tra khoá và đường mạng mà không phải ghi dữ liệu gì. */
 router.get('/ping', (req, res) =>

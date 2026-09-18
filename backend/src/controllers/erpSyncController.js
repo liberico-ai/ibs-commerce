@@ -140,19 +140,25 @@ async function nhuCau(req, res) {
       const itemCode = chu(l.itemCode) || maTuTen(itemName);
       if (!itemName && !chu(l.itemCode)) continue;
       const sl = so(l.quantity);
+      // toBuyQty: ưu tiên số CÒN PHẢI MUA do ERP gửi (đã trừ tồn), thiếu thì lấy bằng reqQty.
+      const conMua = l.toBuyQty != null && chu(l.toBuyQty) !== '' ? so(l.toBuyQty) : sl;
+      // matCode = MÃ KHO thật, ERP chỉ điền khi đã nối vào danh mục — dòng nào null thì để null,
+      // KHÔNG lấy itemCode đắp vào (mã đoán còn tệ hơn để trống — cùng tinh thần acceptedQty).
+      const matCode = chu(l.matCode) || null;
       await tx.prDetail.create({
         data: {
           prId: pr.id,
           itemCode,
+          matCode,
+          matCodeSource: matCode ? 'ERP_SYNC' : null,
+          materialGroupCode: chu(l.materialGroupCode) || null,
           itemName: itemName || itemCode,
           profile: chu(l.profile) || null,
           grade: chu(l.grade) || null,
           uom: chu(l.uom) || 'kg',
           netQty: sl,
           reqQty: sl,
-          // toBuyQty để nguyên bằng reqQty; trừ tồn là việc của bước đối soát bên này,
-          // ERP không biết Thương mại đang giữ hàng nào.
-          toBuyQty: sl,
+          toBuyQty: conMua,
         },
         // Chỉ lấy id. Không đặt select thì Prisma đọc về MỌI cột của bảng — DB nào còn
         // thiếu một cột mới (cột thêm tay bằng psql chưa vào migration) là đổ cả lời gọi,
@@ -255,7 +261,9 @@ async function ketQuaDuyet(req, res) {
 
   // BGĐ duyệt bên ERP là quyết định cuối. Bên này chỉ ghi lại kết quả và mở/khoá bước sau,
   // không được tự đổi ngược — đổi ngược thì hai hệ nói hai chuyện khác nhau về cùng một đợt.
-  const trangThaiMoi = quyet === 'APPROVED' ? 'SELECTED' : 'EVALUATING';
+  //   APPROVED → 'APPROVED': mở khoá bước Tạo PO (createPoFromBid chỉ chạy khi status='APPROVED').
+  //   REJECTED → 'EVALUATING': trả về bàn so sánh, TM chọn lại rồi trình lại.
+  const trangThaiMoi = quyet === 'APPROVED' ? 'APPROVED' : 'EVALUATING';
   const lyDo = chu(req.body.reason) || null;
   const nguoi = chu(req.body.decidedBy) || 'BGĐ';
   const luc = req.body.decidedAt ? new Date(req.body.decidedAt) : new Date();
@@ -280,4 +288,71 @@ async function ketQuaDuyet(req, res) {
   });
 }
 
-module.exports = { duAn, duToan, nhuCau, vatTu, tonKho, ketQuaDuyet };
+/**
+ * POST /api/v1/sync/qc-decided — QAQC bên ERP nghiệm thu xong, báo kết quả về.
+ *
+ * Phân vai (chủ đầu tư chốt): nghiệm thu là của QAQC bên ERP — đây là NGUỒN kết quả CHÍNH THỨC.
+ * Bên này chỉ GHI LẠI vào InspectionRecord để đóng mốc + làm căn cứ thanh toán, không tự chấm.
+ * remoteId = id đơn hàng (PO) bên này đã gửi kèm qc.requested.
+ */
+async function ketQuaQC(req, res) {
+  const remoteId = chu(req.body.remoteId);
+  const poCode = chu(req.body.poCode);
+  const ketQua = chu(req.body.result).toUpperCase();
+  if (!remoteId && !poCode) return loi(res, 400, 'Thiếu remoteId hoặc poCode');
+  if (!['PASSED', 'FAILED', 'CONDITIONAL'].includes(ketQua)) {
+    return loi(res, 400, "result phải là 'PASSED' | 'FAILED' | 'CONDITIONAL'");
+  }
+
+  const po = remoteId
+    ? await prisma.purchaseOrder.findUnique({ where: { id: remoteId }, include: { contractDetails: true } })
+    : await prisma.purchaseOrder.findFirst({ where: { poCode }, include: { contractDetails: true } });
+  if (!po) return loi(res, 404, `Không tìm thấy đơn hàng ${poCode || remoteId}`);
+
+  const inspectionCode = chu(req.body.inspectionCode) || `NT-${po.poCode}`;
+  const nguoi = chu(req.body.decidedBy) || null;
+  const remarks = chu(req.body.remarks) || null;
+  const luc = req.body.decidedAt ? new Date(req.body.decidedAt) : new Date();
+  const ketQuaVN = ketQua === 'PASSED' ? 'Đạt' : ketQua === 'FAILED' ? 'Không đạt' : 'Đạt có điều kiện';
+
+  // remarks là ghi chú CẤP BIÊN BẢN (chung cả đợt), KHÔNG phải đo theo dòng. Ghi rõ để đọc bản
+  // ghi dòng không tưởng nhầm là nhận xét riêng dòng đó (lỗi ibshi1-f4 bắt 18/09).
+  const ghiChu =
+    remarks || nguoi
+      ? `[Kết luận chung biên bản${nguoi ? ` — ${nguoi}` : ''}]${remarks ? ` ${remarks}` : ''}`
+      : null;
+
+  // Ghi/cập nhật biên bản nghiệm thu cho từng dòng của đơn hàng, khoá theo reportNo = mã biên
+  // bản ERP → gọi lại cùng biên bản không đẻ thêm bản ghi.
+  let dem = 0;
+  for (const cd of po.contractDetails) {
+    const data = {
+      inspectionType: cd.contractType || 'DOMESTIC',
+      reportNo: inspectionCode,
+      inspectionDate: luc,
+      // KHÔNG suy số lượng: qc.decided chỉ gửi KẾT LUẬN chung (PASSED/FAILED/CONDITIONAL),
+      // không có SL theo dòng. Để 0 — số thực đạt chỉ chốt khi Kho ERP nhập hàng (sự kiện
+      // riêng sau này). Bịa số ở đây = số căn cứ thanh toán sai (lỗi ibshi1-f4 bắt 18/09).
+      inspectedQty: 0,
+      acceptedQty: 0,
+      result: ketQuaVN,
+      remarks: ghiChu,
+    };
+    const daCo = await prisma.inspectionRecord.findFirst({
+      where: { contractDetailId: cd.id, reportNo: inspectionCode },
+      select: { id: true },
+    });
+    if (daCo) await prisma.inspectionRecord.update({ where: { id: daCo.id }, data });
+    else await prisma.inspectionRecord.create({ data: { ...data, contractDetailId: cd.id } });
+    dem++;
+  }
+
+  logger.info({ poCode: po.poCode, ketQua, dong: dem }, '[sync] nhận kết quả nghiệm thu từ ERP');
+  return ok(res, {
+    message: `Đã ghi kết quả nghiệm thu "${ketQuaVN}" cho ${po.poCode} (${dem} dòng)`,
+    result: ketQuaVN,
+    poCode: po.poCode,
+  });
+}
+
+module.exports = { duAn, duToan, nhuCau, vatTu, tonKho, ketQuaDuyet, ketQuaQC };

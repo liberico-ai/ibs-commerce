@@ -13,9 +13,16 @@
 import { useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { ensureCsrfToken } from '@/lib/api';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+
+// R-17: cookie không hoạt động cross-port trên HTTP local → gắn JWT qua Authorization header.
+const authHeader = (): Record<string, string> => {
+  const t = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
 
 interface CreatedBid {
   bidId: string;
@@ -53,6 +60,7 @@ export function ImportRfqBatchModal({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { allProjects } = useWorkspace();
   const [projectCode, setProjectCode] = useState<string>(PROJECTS[0]?.code || '');
   const [urgent, setUrgent] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -69,7 +77,7 @@ export function ImportRfqBatchModal({
     try {
       const r = await fetch(
         `${API_URL}/api/v1/prs/items-for-bidding/export-template?projectCode=${encodeURIComponent(projectCode)}`,
-        { credentials: 'include' }
+        { credentials: 'include', headers: authHeader() }
       );
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const blob = await r.blob();
@@ -114,7 +122,7 @@ export function ImportRfqBatchModal({
       const r = await fetch(`${API_URL}/api/v1/bid-analyses/import-rfq-batch`, {
         method: 'POST',
         credentials: 'include',
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+        headers: { ...authHeader(), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
         body: fd,
       });
       const d = await r.json();
@@ -161,7 +169,7 @@ export function ImportRfqBatchModal({
                 onChange={(e) => setProjectCode(e.target.value)}
                 className="px-2 py-1.5 text-body border border-slate-300 rounded bg-white"
               >
-                {PROJECTS.map((p) => (
+                {(allProjects.length ? allProjects : PROJECTS).map((p) => (
                   <option key={p.id} value={p.code}>
                     {p.code} — {p.name}
                   </option>

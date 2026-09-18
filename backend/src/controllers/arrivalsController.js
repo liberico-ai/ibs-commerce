@@ -64,6 +64,7 @@ async function listArrivals(req, res, next) {
       const isHandedOver = !!r.handoverToProductDate;
       return {
         id: r.id,
+        purchaseOrderId: r.purchaseOrderId,
         contractNo: r.contractNo,
         contractType: r.contractType,
         vendorName: r.vendorName,

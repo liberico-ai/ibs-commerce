@@ -22,6 +22,225 @@
 
 ---
 
+## 2026-09-18
+
+### 2026-09-18 | bugfix: dropdown dự án dùng list mock 4 → đọc 31 dự án thật (nhiều màn)
+
+**What:** ibshi1-f4 báo dropdown dự án hard-code 4 dự án mock ('p001'..'p004', có 2 mã ma
+25-STV-I-082 / 24-GAS-I-071 không có trong DB) nên 31 dự án ERP đẩy sang chọn không được.
+CreateRfqModal đã sửa từ 14/09 (đọc fetchProjects). Nay sửa nốt các màn còn dùng PROJECTS mock,
+chuyển sang `useWorkspace().allProjects` (đã nạp từ GET /api/v1/projects, tự cập nhật theo project.upserted).
+
+**Files:**
+  - frontend/src/app/bao-gia/page.tsx — dropdown upload báo giá
+  - frontend/src/app/hop-dong/page.tsx — lọc dự án
+  - frontend/src/app/thanh-toan/page.tsx — lọc dự án (3 chỗ: config + 2 dropdown)
+  - frontend/src/components/ImportRfqBatchModal.tsx — dropdown (giữ PROJECTS làm fallback init)
+
+**Verify:** `npx tsc --noEmit` 0 lỗi. GET /api/v1/projects trả 31 dự án.
+
+**Rollback:** `git checkout -- frontend/src/app/bao-gia/page.tsx frontend/src/app/hop-dong/page.tsx frontend/src/app/thanh-toan/page.tsx frontend/src/components/ImportRfqBatchModal.tsx`
+
+**Đã sửa nốt (chọn b — bỏ fab-category demo):** `TrangVatTu.tsx` (màn Yêu cầu mua) chuyển sang
+`useWorkspace().allProjects` (id thật) cho ô chọn dự án upload PR + fetchPRList + UploadModal +
+UpdateProcurementModal; **gỡ bỏ** code fab-category demo (FAB_CAT_MAP/getActiveFabCategories keyed
+id mock 'p001' — vốn là dead code + mock). Đã kiểm UpdateProcurementModal không ghi project.id
+xuống backend. tsc 0 lỗi; /mua-hang serve 200.
+
+---
+
+### 2026-09-18 | feature: demand.upserted nhận thêm matCode / toBuyQty / grade / materialGroupCode
+
+**What:** ERP sửa nguồn nhu cầu (đọc phiếu mua chuẩn hoá thay bản nháp thiết kế — main 014426a),
+payload demand.upserted giờ có: matCode (MÃ KHO thật, có thể null), toBuyQty (số còn phải mua đã
+trừ tồn), grade, materialGroupCode, source ("ERP-PR"|"ERP-BOM"). Handler `nhuCau` bên Commerce cập
+nhật để lưu các field này vào PrDetail (đã có sẵn cột):
+- matCode → PrDetail.matCode + matCodeSource='ERP_SYNC' (chỉ khi có; null thì để trống, KHÔNG lấy itemCode đắp).
+- materialGroupCode → PrDetail.materialGroupCode.
+- toBuyQty → PrDetail.toBuyQty (số ERP gửi, không còn ép = reqQty).
+- grade/profile: đã map từ trước.
+→ Dòng có matCode giờ bước "Kiểm tra tồn kho" (1b) mới tra được.
+
+**Files:**
+  - backend/src/controllers/erpSyncController.js — hàm `nhuCau`: map matCode/matCodeSource/materialGroupCode/toBuyQty
+
+**Verify:** `node --check` OK. POST demand-upserted (payload mới, 2 dòng) trên dự án test
+E2E-P12-169540 → dòng có mã: matCode='VLC-P010-101', matCodeSource='ERP_SYNC', materialGroupCode='VTC',
+toBuyQty=1800.5 (≠ reqQty 2162.126); dòng không mã: matCode=null (không bịa). matCodeSource='ERP_SYNC'
+không bị query nào loại; FE chỉ gắn nhãn riêng cho NOI_MAY_CHUA_DUYET.
+
+**Rollback:** `git checkout -- backend/src/controllers/erpSyncController.js`
+
+**Chờ user quyết:** ERP đề nghị xoá 2.248 dòng nhu cầu CŨ (dự án test, không mã, nguồn bản nháp) —
+là XOÁ DỮ LIỆU nên chờ chủ đầu tư/user đồng ý, chưa làm.
+
+---
+
+### 2026-09-18 | feature: Tích hợp QC bước 5 — Phần 2 (frontend) màn Hàng về & QC
+
+**What:** Nối giao diện với backend QC (Phần 1):
+- **Nút "Mời QC"** trên mỗi dòng → gọi `requestQc(purchaseOrderId)` → bắn qc.requested sang ERP.
+  Chặn nếu dòng chưa gắn PO; cảnh báo nếu chưa ghi ngày hàng về; báo rõ khi ERP chưa cấu hình.
+- **Nhập SL thực giao:** `handleSetArrived` giờ hỏi thêm số lượng thực giao → `updateArrival({arrivedDate, deliveredQty})`.
+- **Form nghiệm thu → chỉ-xem/ghi-chú:** đổi nhãn khu "Biên bản QC" thành "Kết quả nghiệm thu —
+  QAQC/ERP" + dòng chú thích "nghiệm thu chính thức do QAQC bên ERP quyết, tự đồng bộ về"; nút
+  "Thêm QC" đổi thành "Ghi chú nội bộ" (giữ chức năng nhưng reframe là ghi chú, không phải KQ chính thức).
+- API: thêm `purchaseOrderId` vào ArrivalRow + listArrivals; thêm `requestQc()`.
+
+**Files:**
+  - frontend/src/app/warehouse/page.tsx — nút Mời QC + handler; handleSetArrived nhập deliveredQty; relabel khu QC
+  - frontend/src/lib/api.ts — ArrivalRow.purchaseOrderId + hàm requestQc
+  - backend/src/controllers/arrivalsController.js — listArrivals trả purchaseOrderId
+
+**Verify:** `npx tsc --noEmit` 0 lỗi; R-13 sạch (chỉ comment); GET /warehouse → 200 (Next compiled).
+
+**Rollback:** `git checkout -- frontend/src/app/warehouse/page.tsx frontend/src/lib/api.ts backend/src/controllers/arrivalsController.js`
+
+---
+
+### 2026-09-18 | feature: Tích hợp QC bước 5 — Phần 1 (backend) qc.requested / qc.decided / grn.received
+
+**What:** Nối bước "Hàng về & QC" với ERP (chủ đầu tư chốt phân vai: MỜI QC là của TM, NGHIỆM THU
+là của QAQC bên ERP). Backend:
+- **Ra:** `POST /api/v1/pos/:poId/request-qc` → stamp qcInvitationDate cho các dòng PO + bắn
+  `qc.requested` sang ERP (guiErp). ERP lập biên bản NT-<poCode>, trả inspectionId.
+- **Ra:** `receiveMaterial` giờ bắn `grn.received` (fire-and-forget) khi tạo GRN.
+- **Vào:** `POST /api/v1/sync/qc-decided` (mount trước CSRF, Bearer ERP_SYNC_KEY) → ghi kết quả
+  nghiệm thu ERP vào InspectionRecord (per dòng, khoá reportNo=inspectionCode, idempotent).
+
+**Files:**
+  - backend/src/controllers/erpSyncController.js — thêm handler `ketQuaQC` + export
+  - backend/src/routes/erpSyncRoutes.js — route `/qc-decided`
+  - backend/src/controllers/poController.js — thêm `requestQc` + export; receiveMaterial bắn grn.received
+  - backend/src/routes/procurementRoutes.js — route `/pos/:poId/request-qc`
+
+**Verify (local, backend --watch):**
+  - qc-decided không/sai khoá → 401; qc-decided PASSED (khoá thật) trên PO-260917-001 → 200, ghi 2 InspectionRecord "Đạt".
+  - request-qc (token+CSRF) → 200, ERP nhận & trả inspectionId cmu6bruwa…; request-qc không token → 403 (CSRF chặn trước như mọi route POST).
+
+**Rollback:** `git checkout -- backend/src/controllers/erpSyncController.js backend/src/routes/erpSyncRoutes.js backend/src/controllers/poController.js backend/src/routes/procurementRoutes.js`
+
+**REV 18/09 (ibshi1-f4 review 2 chiều bắt lỗi):** ketQuaQC (1) KHÔNG còn tự suy inspectedQty/
+acceptedQty từ contractQty — qc.decided chỉ có kết luận chung, không có SL theo dòng; để 0 để
+khỏi bịa số căn cứ thanh toán (số thực đạt chờ sự kiện Kho nhập sau). (2) remarks cấp biên bản
+được gắn nhãn "[Kết luận chung — <người>]" thay vì chép nguyên vào từng dòng. Re-verify: 2 dòng
+"Đạt", qty 0/0.
+
+**Còn lại (Phần 2 — FE):** ô nhập SL thực giao theo dòng PO (gọi /receipts/receive), nút "Mời QC"
+(gọi request-qc) ở màn Hàng về & QC, chuyển form nghiệm thu bên Commerce sang CHỈ-XEM (giữ ghi
+chú nội bộ, hiển thị kết quả ERP). Lưu ý nợ kỹ thuật: receiveMaterial hiện CỘNG tồn ngay khi nhận
+— trái với "tồn chỉ tăng sau QC đạt" (chưa sửa, ngoài phạm vi Phần 1).
+
+---
+
+## 2026-09-17
+
+### 2026-09-17 | bugfix: PO tạo từ BID không hiện trên /hop-dong (contractNo=null)
+
+**What:** `createPoFromBid` tạo ContractDetail với `contractNo=null`; `contractController.listContracts`
+lọc cứng `contractNo: { not: null }` → mọi hợp đồng vừa tạo bị loại sạch, người dùng bấm
+"Xem /hop-dong" thấy TRỐNG (tưởng mất dữ liệu). Đồng nghiệp phiên ERP (ibshi1-f4) phát hiện & báo.
+Vá: khi tạo PO từ bid, đặt `contractNo = po.poCode` (số HĐ TẠM) + `contractDate = now`. TM ký xong
+thay bằng số hợp đồng thật. Backfill 3 dòng cũ (PO-260917-001/002) trên DB local.
+
+**Files:**
+  - backend/src/controllers/bidAnalysisController.js — vòng tạo contractDetail: thêm contractNo=po.poCode, contractDate
+
+**Verify:** `node --check` OK. Backfill xong → `GET /api/v1/contracts` trả 2 HĐ (trước: 0).
+
+**Rollback:** `git checkout -- backend/src/controllers/bidAnalysisController.js`
+  (dữ liệu backfill: `UPDATE "ContractDetail" SET "contractNo"=NULL WHERE "dataSource"='BID_QUOTE'` nếu cần)
+
+**Ghi chú:** VSAN bị xếp `contractType=IMPORT` — do bản ghi vendor để sai `vendorType` (lỗi DỮ LIỆU,
+code đọc đúng ở dòng ~1744). Chưa sửa data; chờ xác nhận.
+
+---
+
+### 2026-09-17 | bugfix: React key warning ở bảng Báo giá (BaoGiaContent tbody)
+
+**What:** Cảnh báo console "Each child in a list should have a unique key" trong `<tbody>` màn
+Báo giá. Callback `filtered.map` trả về fragment rút gọn `<>…</>` bọc 2 `<tr>` — key đặt ở `<tr>`
+bên trong, nhưng React cần key ở phần tử NGOÀI CÙNG của map (fragment), mà `<>` không nhận key.
+Đổi `<>` → `<Fragment key={b.id}>`, bỏ key thừa ở tr con. Chỉ là warning, không crash.
+
+**Files:**
+  - frontend/src/app/bao-gia/page.tsx — import Fragment; map dùng `<Fragment key={b.id}>` thay `<>`
+
+**Verify:** `npx tsc --noEmit` 0 lỗi. Sau F5, console không còn warning key ở /bao-gia.
+
+**Rollback:** `git checkout -- frontend/src/app/bao-gia/page.tsx`
+
+---
+
+## 2026-09-14
+
+### 2026-09-14 | bugfix: dropdown dự án ở modal Tạo RFQ dùng list cứng (4) thay vì DB (30)
+
+**What:** CreateRfqModal đổ dropdown "Dự án" từ hằng `PROJECTS` (hardcode 4 dự án) nên không
+chọn được các dự án ERP đồng bộ sang (30 dự án trong DB). Nạp từ `fetchProjects()` (GET
+/api/v1/projects), fallback về list cứng nếu lỗi.
+
+**Files:**
+  - frontend/src/components/CreateRfqModal.tsx — thêm state `projectList` + useEffect gọi fetchProjects; dropdown map theo projectList
+
+**Verify:** `npx tsc --noEmit` 0 lỗi; `GET /projects` trả 30 dự án. Trước: dropdown chỉ 4.
+
+**Rollback:** `git checkout -- frontend/src/components/CreateRfqModal.tsx`
+
+---
+
+### 2026-09-14 | bugfix: modal RFQ/Báo giá thiếu Bearer token → 401 (R-17)
+
+**What:** CreateRfqModal, EnterVendorQuoteModal, ImportRfqBatchModal gọi API bằng
+`credentials:'include'` (cookie) nhưng KHÔNG gắn Authorization Bearer. Cookie không chạy
+cross-port trên HTTP local (localhost:3001→5005) → mọi lời gọi 401. Triệu chứng: bấm
+"Tạo RFQ mới" báo "Lỗi tải PR items" + "Không có PR item ở trạng thái Chờ báo giá". Thêm
+helper `authHeader()` (đọc localStorage `ibshi_token`) và gắn vào mọi fetch của 3 modal.
+
+**Files:**
+  - frontend/src/components/CreateRfqModal.tsx — 4 fetch (items-for-bidding, preview-bidcode, from-pr, from-pr-bulk-by-group)
+  - frontend/src/components/EnterVendorQuoteModal.tsx — 4 fetch (bid detail, upload-quote, confirm-quote-upload, quotes)
+  - frontend/src/components/ImportRfqBatchModal.tsx — 2 fetch (export-template, import-rfq-batch)
+
+**Verify:** `npx tsc --noEmit` 0 lỗi. `GET /prs/items-for-bidding?projectCode=25-VPI-I-095`
+kèm Bearer → 200, 3 dòng (curl). Trước khi vá: log backend ghi 401 cho chính request này.
+
+**Rollback:** `git checkout -- frontend/src/components/CreateRfqModal.tsx frontend/src/components/EnterVendorQuoteModal.tsx frontend/src/components/ImportRfqBatchModal.tsx`
+
+**Ghi chú:** cùng họ lỗi R-17 (SelectionModeChooser quên Authorization, đã sửa 14/08). Nên rà
+các modal/fetch còn dùng `credentials:'include'` mà chưa có token trong đợt dọn sau.
+
+---
+
+### 2026-09-14 | feature: Duyệt nội bộ → Trình BGĐ duyệt qua ERP → BGĐ duyệt xong mới tạo PO
+
+**What:** Đổi luồng bước 3 (So sánh & Duyệt). Trước đây TM chọn NCC rồi TỰ tạo PO ngay ở ecom.
+Nay: chọn NCC → **Trình BGĐ duyệt** (bắn `bid.submitted` trọn bảng so giá sang ERP) → đợt chuyển
+`PENDING_APPROVAL` → BGĐ duyệt bên ERP → ERP gọi `approval-decided` → `APPROVED` → **mới** tạo PO
+được. Endpoint `submit-to-erp` đã có sẵn ở BE nhưng UI chưa nối — nay nối + thêm chốt trạng thái.
+
+**Files:**
+  - backend/src/controllers/erpApprovalController.js — trinhDuyet: set status `PENDING_APPROVAL` (thay `SELECTED`)
+  - backend/src/controllers/erpSyncController.js — approval-decided: APPROVED→`APPROVED` (thay `SELECTED`), REJECTED→`EVALUATING`
+  - backend/src/controllers/bidAnalysisController.js — createPoFromBid: chốt `status==='APPROVED'` mới cho tạo PO (409 needApproval nếu chưa); selectItemVendor: đổi NCC khi PENDING/APPROVED → kéo về EVALUATING
+  - backend/src/controllers/bidSelectionModeController.js — autoSelectMinPrice + upsertGroupSelection: đổi NCC khi PENDING/APPROVED → về EVALUATING
+  - frontend/src/lib/bid-status.ts — thêm status `PENDING_APPROVAL` (Chờ BGĐ duyệt) + `APPROVED` (BGĐ đã duyệt)
+  - frontend/src/lib/api.ts — thêm `submitBidToErp(bidId)` → POST submit-to-erp
+  - frontend/src/app/duyet/page.tsx — nút "Trình BGĐ duyệt" + badge trạng thái; nút "Tạo PO" chỉ bật khi APPROVED
+
+**Verify:** `node --check` 4 file BE OK · `npx tsc --noEmit` frontend 0 lỗi.
+  - Chưa APPROVED gọi create-po → **409 needApproval** (curl với token hợp lệ).
+  - Kịch bản đủ: chọn NCC → Trình BGĐ (cần ERP_API_URL+ERP_WEBHOOK_SECRET) → ERP POST
+    `/api/v1/sync/approval-decided {decision:'APPROVED'}` → status APPROVED → Tạo PO.
+
+**Rollback:** `git checkout -- backend/src/controllers/erpApprovalController.js backend/src/controllers/erpSyncController.js backend/src/controllers/bidAnalysisController.js backend/src/controllers/bidSelectionModeController.js frontend/src/lib/bid-status.ts frontend/src/lib/api.ts frontend/src/app/duyet/page.tsx`
+
+**Ghi chú:** (1) Cần **deploy** lên ecom.ibshi.vn mới có hiệu lực (chưa push/deploy theo rule).
+(2) `POST /api/v1/pos/generate` (luồng PR→PO cũ, dùng ở usePRData) KHÔNG bị chốt này — có Gate 2
+riêng; chưa siết theo yêu cầu, chờ quyết. (3) CHANGES_LOG > 500 dòng (3260) — compaction đang tới hạn.
+
+---
+
 ## 2026-08-17
 
 ### 2026-08-17 | fix(ui): chuyển LỐI TẮT LIÊN BƯỚC 1b/1c về đúng màn Yêu cầu mua

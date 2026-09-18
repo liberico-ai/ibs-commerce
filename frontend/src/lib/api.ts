@@ -724,6 +724,18 @@ export async function createPoFromBid(bidId: string, notes?: string): Promise<Cr
   });
 }
 
+// Trình BGĐ duyệt: bắn trọn bảng so giá sang ERP (bid.submitted). BGĐ duyệt bên ERP xong,
+// ERP gọi ngược 'approval-decided' → status='APPROVED' → mới tạo PO được.
+// Lỗi 502 (chưa cấu hình ERP / ERP từ chối) sẽ throw kèm .body.{error,chuaCauHinh} để nơi gọi hiện rõ.
+export async function submitBidToErp(
+  bidId: string
+): Promise<{ success: boolean; message?: string; warnings?: string[]; error?: string }> {
+  return apiRequest(`/api/v1/bid-analyses/${bidId}/submit-to-erp`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+  });
+}
+
 // ─── 3 chế độ chọn thầu còn lại (nối giao diện 13/08/2026) ───────────────────
 
 // PER_GROUP — chọn 1 NCC cho cả nhóm vật tư; backend đổ xuống từng dòng thuộc nhóm.
@@ -1046,6 +1058,7 @@ export interface ArrivalInspection {
 
 export interface ArrivalRow {
   id: string;
+  purchaseOrderId?: string | null;
   contractNo?: string | null;
   contractType: string;
   vendorName?: string | null;
@@ -1133,6 +1146,18 @@ export async function updateArrival(
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(data),
+  });
+}
+
+// Mời QC (bước 5): TM báo hàng về → bắn qc.requested sang ERP để QAQC nghiệm thu.
+export async function requestQc(
+  poId: string,
+  note?: string
+): Promise<{ success: boolean; message?: string; inspectionId?: string; error?: string; chuaCauHinh?: boolean }> {
+  return apiRequest(`/api/v1/pos/${poId}/request-qc`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ note }),
   });
 }
 

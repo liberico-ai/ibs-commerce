@@ -2,7 +2,14 @@
 // F-BID-A: Shared BidAnalysis status + selectionMode constants
 // ============================================================
 
-export type BidStatus = 'OPEN' | 'EVALUATING' | 'SELECTED' | 'CONTRACTED' | 'CANCELLED';
+export type BidStatus =
+  | 'OPEN'
+  | 'EVALUATING'
+  | 'SELECTED'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'CONTRACTED'
+  | 'CANCELLED';
 
 export type SelectionMode =
   | 'PER_BID'
@@ -29,9 +36,19 @@ export const STATUS_CFG: Record<BidStatus, StatusConfig> = {
     description: 'Đã nhận báo giá, đang đánh giá',
   },
   SELECTED: {
-    label: 'Đã duyệt NCC',
+    label: 'Đã chọn NCC',
     color: 'bg-amber-100 text-amber-800 border-amber-300',
-    description: 'Đã chọn NCC, chưa phát hành PO',
+    description: 'Đã chọn NCC, chưa trình BGĐ duyệt',
+  },
+  PENDING_APPROVAL: {
+    label: 'Chờ BGĐ duyệt',
+    color: 'bg-orange-100 text-orange-800 border-orange-300',
+    description: 'Đã trình sang ERP, đang chờ BGĐ phê duyệt',
+  },
+  APPROVED: {
+    label: 'BGĐ đã duyệt',
+    color: 'bg-teal-100 text-teal-800 border-teal-300',
+    description: 'BGĐ đã duyệt bên ERP — được phát hành PO',
   },
   CONTRACTED: {
     label: 'Đã ký HĐ',

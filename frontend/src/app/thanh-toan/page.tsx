@@ -17,7 +17,7 @@ import {
   updatePaymentScheduleStatus,
   type PaymentScheduleRow,
 } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
@@ -41,6 +41,7 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
 
 export default function ThanhToanPage() {
   const router = useRouter();
+  const { allProjects } = useWorkspace();
   const [schedules, setSchedules] = useState<PaymentScheduleRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
   const searchParams = useSearchParams();
@@ -89,7 +90,7 @@ export default function ThanhToanPage() {
       projectCode: {
         type: 'select',
         label: 'Dự án',
-        options: PROJECTS.map((p) => ({ value: p.code, label: p.code })),
+        options: allProjects.map((p) => ({ value: p.code, label: p.code })),
       },
       paymentMonth: { type: 'text', label: 'Tháng TT' },
       status: {
@@ -336,7 +337,7 @@ export default function ThanhToanPage() {
               className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
             >
               <option value="all">Tất cả</option>
-              {PROJECTS.map((p) => (
+              {allProjects.map((p) => (
                 <option key={p.id} value={p.code}>
                   {p.code}
                 </option>
@@ -506,7 +507,7 @@ export default function ThanhToanPage() {
                 className="w-full px-3 py-2 border border-slate-200 rounded text-xs"
               >
                 <option value="">— Tự động detect —</option>
-                {PROJECTS.map((p) => (
+                {allProjects.map((p) => (
                   <option key={p.id} value={p.code}>
                     {p.code}
                   </option>

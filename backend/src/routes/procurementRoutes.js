@@ -9,6 +9,7 @@ const {
 const {
   generatePO,
   receiveMaterial,
+  requestQc,
   allocateStock,
   confirmQC,
   updateClarificationFlag,
@@ -108,6 +109,7 @@ router.post('/bids/:bidId/select-winner', verifyToken, restrictTo('BOD', 'ADMIN'
 // ─── Module 3: Mua sắm / PO & Receipt ─────────────────────────────────────────
 router.post('/pos/generate', verifyToken, generatePO);
 router.post('/receipts/receive', verifyToken, receiveMaterial);
+router.post('/pos/:poId/request-qc', verifyToken, requestQc);
 router.post('/receipts/qc-confirm', verifyToken, restrictTo('QC', 'WAREHOUSE', 'ADMIN'), confirmQC);
 router.post(
   '/inventory/peg',

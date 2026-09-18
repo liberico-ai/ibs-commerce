@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { BidListSidebar } from '@/components/bid/BidListSidebar';
 import { SelectionModeChooser } from '@/components/bid/SelectionModeChooser';
-import type { SelectionMode } from '@/lib/bid-status';
+import { STATUS_CFG, type SelectionMode, type BidStatus } from '@/lib/bid-status';
 import {
   fetchBidAnalyses,
   fetchBidAnalysisDetail,
@@ -26,6 +26,7 @@ import {
   createPoFromBid,
   selectGroupVendor,
   autoSelectMinPrice,
+  submitBidToErp,
   scoreVendor,
   fetchVendorScores,
   type BidAnalysisRow,
@@ -61,6 +62,7 @@ function DuyetContent() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [creatingPO, setCreatingPO] = useState(false);
+  const [submittingErp, setSubmittingErp] = useState(false);
   const [invalidLines, setInvalidLines] = useState<
     Array<{ itemCode?: string | null; vendorName?: string | null; lyDo: string }> | null
   >(null);
@@ -176,6 +178,46 @@ function DuyetContent() {
     }
   };
 
+  // Trình BGĐ duyệt: bắn bảng so giá sang ERP. BGĐ duyệt bên ERP xong mới tạo PO được.
+  const handleSubmitToErp = async () => {
+    if (!selectedBidId || !bidDetail || submittingErp) return;
+    const assigned = summary?.summary.assignedItems || 0;
+    const total = summary?.summary.totalItems || 0;
+    if (assigned === 0) {
+      toast.error('Chưa chọn NCC cho dòng nào — chọn xong mới trình BGĐ được.');
+      return;
+    }
+    if (
+      !confirm(
+        `Trình ${assigned}/${total} dòng đã chọn NCC sang ERP cho BGĐ duyệt?\n` +
+          'Sau khi trình, đợt chuyển "Chờ BGĐ duyệt" và chỉ tạo PO được khi BGĐ duyệt bên ERP.'
+      )
+    )
+      return;
+
+    setSubmittingErp(true);
+    const toastId = toast.loading('Đang trình BGĐ duyệt qua ERP...');
+    try {
+      const r = await submitBidToErp(selectedBidId);
+      toast.success(r.message || 'Đã trình BGĐ duyệt qua ERP', { id: toastId, duration: 5000 });
+      if (r.warnings?.length) r.warnings.forEach((w) => toast(w, { icon: '⚠️', duration: 6000 }));
+      const refreshed = await fetchBidAnalyses();
+      setBidList(refreshed);
+      await reloadDetail(selectedBidId);
+    } catch (e) {
+      const err = e as Error & { body?: { error?: string; chuaCauHinh?: boolean } };
+      const chuaCauHinh = err.body?.chuaCauHinh;
+      toast.error(
+        chuaCauHinh
+          ? 'Chưa trình được: hệ chưa cấu hình đường sang ERP (ERP_API_URL / ERP_WEBHOOK_SECRET).'
+          : `Chưa trình được: ${err.body?.error || err.message}`,
+        { id: toastId, duration: 7000 }
+      );
+    } finally {
+      setSubmittingErp(false);
+    }
+  };
+
   const handleCreatePO = async () => {
     if (!selectedBidId || !bidDetail || creatingPO) return;
     const assigned = summary?.summary.assignedItems || 0;
@@ -264,24 +306,8 @@ function DuyetContent() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {tab === 'approve' && bidDetail.status !== 'CONTRACTED' && (
-                      <button
-                        type="button"
-                        onClick={handleCreatePO}
-                        disabled={creatingPO || (summary?.summary.assignedItems || 0) === 0}
-                        className="text-xs bg-[#1B365D] text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={
-                          (summary?.summary.assignedItems || 0) === 0
-                            ? 'Cần chọn NCC cho ít nhất 1 item trước'
-                            : `Tạo PO + HĐ cho ${summary?.summary.assignedItems} items đã duyệt`
-                        }
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          {creatingPO ? 'progress_activity' : 'handshake'}
-                        </span>
-                        {creatingPO ? 'Đang tạo...' : 'Tạo PO / HĐ'}
-                      </button>
-                    )}
+                    {/* Luồng duyệt mới (10/09/2026): chọn NCC → Trình BGĐ duyệt (sang ERP) →
+                        BGĐ duyệt bên ERP → status APPROVED → mới Tạo PO. */}
                     {tab === 'approve' && bidDetail.status === 'CONTRACTED' && (
                       <Link
                         href="/hop-dong"
@@ -290,6 +316,72 @@ function DuyetContent() {
                         <span className="material-symbols-outlined text-[14px]">check_circle</span>
                         Đã có PO — Xem /hop-dong
                       </Link>
+                    )}
+                    {tab === 'approve' && bidDetail.status !== 'CONTRACTED' && (
+                      <>
+                        {/* Trạng thái duyệt hiện tại */}
+                        <span
+                          className={`text-[11px] px-2 py-1 rounded border font-bold ${
+                            STATUS_CFG[bidDetail.status as BidStatus]?.color ||
+                            'bg-slate-100 text-slate-600 border-slate-300'
+                          }`}
+                          title={STATUS_CFG[bidDetail.status as BidStatus]?.description || ''}
+                        >
+                          {STATUS_CFG[bidDetail.status as BidStatus]?.label || bidDetail.status}
+                        </span>
+
+                        {/* Trình BGĐ duyệt — hiện khi chưa được duyệt; PENDING_APPROVAL → cho trình lại */}
+                        {bidDetail.status !== 'APPROVED' && bidDetail.status !== 'CANCELLED' && (
+                          <button
+                            type="button"
+                            onClick={handleSubmitToErp}
+                            disabled={
+                              submittingErp ||
+                              (summary?.summary.assignedItems || 0) === 0 ||
+                              bidDetail.status === 'PENDING_APPROVAL'
+                            }
+                            className="text-xs bg-orange-600 text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={
+                              bidDetail.status === 'PENDING_APPROVAL'
+                                ? 'Đã trình BGĐ — đang chờ duyệt bên ERP. Muốn trình lại thì đổi lựa chọn NCC.'
+                                : (summary?.summary.assignedItems || 0) === 0
+                                  ? 'Cần chọn NCC cho ít nhất 1 item trước'
+                                  : 'Gửi bảng so giá sang ERP cho BGĐ duyệt'
+                            }
+                          >
+                            <span className="material-symbols-outlined text-[14px]">
+                              {submittingErp
+                                ? 'progress_activity'
+                                : bidDetail.status === 'PENDING_APPROVAL'
+                                  ? 'hourglass_top'
+                                  : 'forward_to_inbox'}
+                            </span>
+                            {submittingErp
+                              ? 'Đang trình...'
+                              : bidDetail.status === 'PENDING_APPROVAL'
+                                ? 'Đã trình — chờ BGĐ'
+                                : 'Trình BGĐ duyệt'}
+                          </button>
+                        )}
+
+                        {/* Tạo PO — chỉ mở khi BGĐ đã duyệt (APPROVED) */}
+                        <button
+                          type="button"
+                          onClick={handleCreatePO}
+                          disabled={creatingPO || bidDetail.status !== 'APPROVED'}
+                          className="text-xs bg-[#1B365D] text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                          title={
+                            bidDetail.status !== 'APPROVED'
+                              ? 'Chỉ tạo PO khi BGĐ đã duyệt (APPROVED) bên ERP'
+                              : `Tạo PO + HĐ cho ${summary?.summary.assignedItems} items đã duyệt`
+                          }
+                        >
+                          <span className="material-symbols-outlined text-[14px]">
+                            {creatingPO ? 'progress_activity' : 'handshake'}
+                          </span>
+                          {creatingPO ? 'Đang tạo...' : 'Tạo PO / HĐ'}
+                        </button>
+                      </>
                     )}
                     {tab === 'approve' && bidDetail.sourceFilePath && (
                       <a

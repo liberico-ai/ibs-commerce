@@ -106,15 +106,16 @@ async function trinhDuyet(req, res) {
     });
   }
 
-  // Đánh dấu đang chờ duyệt bằng ghi chú chứ không đổi status: EVALUATING/SELECTED là trạng
-  // thái nghiệp vụ của bên này, thêm trạng thái lạ vào sẽ làm mọi bộ lọc sẵn có đọc sai.
+  // Chuyển sang CHỜ BGĐ DUYỆT. Đây là chốt: từ đây tới khi ERP trả 'approval-decided'
+  // (→ APPROVED) thì bên này KHÔNG được tạo PO. Trước đây đặt 'SELECTED' rồi tạo PO ngay ở
+  // ecom (tự duyệt) — nay BGĐ duyệt bên ERP mới là quyết định cuối, ecom chỉ trình rồi chờ.
   await prisma.bidAnalysis.update({
     where: { id: bid.id },
     data: {
-      status: 'SELECTED',
+      status: 'PENDING_APPROVAL',
       notes:
         `[${new Date().toISOString().slice(0, 10)}] Đã trình BGĐ duyệt qua ERP` +
-        ` (${goi.submittedBy}) — ${daChon.length}/${bid.items.length} dòng đã chọn NCC`,
+        ` (${goi.submittedBy}) — ${daChon.length}/${bid.items.length} dòng đã chọn NCC — chờ BGĐ duyệt`,
     },
   });
 

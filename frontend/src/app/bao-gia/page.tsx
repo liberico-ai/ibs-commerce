@@ -9,7 +9,7 @@
  * 1 fetch useBidAnalyses, 1 BidKpiBar, 1 BidRowActions, 1 VendorsPanel, 1 useBidFilters.
  */
 
-import { useEffect, useState, useRef, Suspense } from 'react';
+import { useEffect, useState, useRef, Suspense, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -18,7 +18,7 @@ import {
   uploadBidAnalysesFile,
   type BidAnalysisRow,
 } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { SkeletonTable } from '@/components/Skeleton';
@@ -39,6 +39,7 @@ type Tab = 'requests' | 'received';
 function BaoGiaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { allProjects } = useWorkspace();
   const initialTab = (searchParams.get('tab') as Tab) || 'requests';
 
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -312,9 +313,8 @@ function BaoGiaContent() {
                   const value = sumReceivedValue(b);
                   const winner = b.vendors.find((v) => v.isWinner);
                   return (
-                    <>
+                    <Fragment key={b.id}>
                       <tr
-                        key={b.id}
                         className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
                         onClick={() => setExpandedId(isExpanded ? null : b.id)}
                       >
@@ -370,7 +370,7 @@ function BaoGiaContent() {
                         </td>
                       </tr>
                       {isExpanded && (
-                        <tr key={`${b.id}-detail`} className="bg-slate-50">
+                        <tr className="bg-slate-50">
                           <td colSpan={9} className="px-6 py-4">
                             <VendorsPanel
                               bid={b}
@@ -380,7 +380,7 @@ function BaoGiaContent() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -416,7 +416,7 @@ function BaoGiaContent() {
                   className="w-full px-3 py-2 border border-slate-200 rounded text-xs"
                 >
                   <option value="">— Tự động detect từ file —</option>
-                  {PROJECTS.map((p) => (
+                  {allProjects.map((p) => (
                     <option key={p.id} value={p.code}>{p.code} — {p.name}</option>
                   ))}
                 </select>

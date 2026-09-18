@@ -16,6 +16,7 @@ import {
   updateArrival,
   addInspection,
   deleteInspectionRecord,
+  requestQc,
   type ArrivalRow,
   type ArrivalStats,
 } from '@/lib/api';
@@ -139,10 +140,53 @@ export default function WarehousePage() {
     const today = new Date().toISOString().slice(0, 10);
     const date = prompt('Ngày hàng về kho (YYYY-MM-DD):', a.arrivedDate?.slice(0, 10) || today);
     if (!date) return;
-    const r = await updateArrival(a.id, { arrivedDate: date });
+    // Số lượng thực giao theo dòng — để trống thì giữ nguyên số cũ.
+    const qtyStr = prompt(
+      `Số lượng thực giao (đặt hàng ${fmtNum(a.contractQty)} ${a.item?.uom || ''}):`,
+      String(a.deliveredQty || a.contractQty || '')
+    );
+    const data: { arrivedDate: string; deliveredQty?: number } = { arrivedDate: date };
+    if (qtyStr !== null && qtyStr.trim() !== '') {
+      const q = Number(qtyStr);
+      if (!Number.isFinite(q) || q < 0) {
+        toast.error('Số lượng không hợp lệ');
+        return;
+      }
+      data.deliveredQty = q;
+    }
+    const r = await updateArrival(a.id, data);
     if (r.success) {
-      toast.success('Đã cập nhật');
+      toast.success('Đã cập nhật hàng về');
       load();
+    } else {
+      toast.error(r.error || 'Lỗi cập nhật');
+    }
+  };
+
+  // Mời QC: bắn qc.requested sang ERP để QAQC nghiệm thu (theo PO).
+  const handleRequestQc = async (a: ArrivalRow) => {
+    if (!a.purchaseOrderId) {
+      toast.error('Dòng này chưa gắn đơn hàng (PO) — không mời QC được');
+      return;
+    }
+    if (!a.arrivedDate && !confirm('Chưa ghi ngày hàng về. Vẫn mời QC?')) return;
+    const note = prompt('Ghi chú mời QC (tuỳ chọn):', '') ?? undefined;
+    const id = toast.loading('Đang mời QC (báo sang ERP)…');
+    try {
+      const r = await requestQc(a.purchaseOrderId, note);
+      if (r.success) {
+        toast.success(r.message || 'Đã mời QC', { id });
+        load();
+      } else {
+        toast.error(
+          r.chuaCauHinh
+            ? 'Chưa cấu hình đường sang ERP (ERP_API_URL/ERP_WEBHOOK_SECRET)'
+            : r.error || 'Không mời QC được',
+          { id }
+        );
+      }
+    } catch (e) {
+      toast.error(`Lỗi: ${e instanceof Error ? e.message : 'unknown'}`, { id });
     }
   };
 
@@ -471,11 +515,22 @@ export default function WarehousePage() {
                           <button
                             onClick={() => handleSetArrived(a)}
                             className="p-1 rounded hover:bg-blue-100 text-blue-600"
-                            title="Đặt ngày hàng về"
+                            title="Đặt ngày hàng về + SL thực giao"
                           >
                             <span className="material-symbols-outlined text-[14px]">
                               event_available
                             </span>
+                          </button>
+                          <button
+                            onClick={() => handleRequestQc(a)}
+                            className={`p-1 rounded ${
+                              a.qcInvitationDate
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'hover:bg-amber-100 text-amber-600'
+                            }`}
+                            title={a.qcInvitationDate ? 'Đã mời QC — mời lại' : 'Mời QC (báo QAQC bên ERP)'}
+                          >
+                            <span className="material-symbols-outlined text-[14px]">fact_check</span>
                           </button>
                           <button
                             onClick={() => handleHandover(a)}
@@ -514,21 +569,28 @@ export default function WarehousePage() {
                               </div>
                             )}
 
-                            {/* Inspections list */}
+                            {/* Inspections list — kết quả nghiệm thu CHÍNH THỨC do QAQC bên ERP
+                                bắn về (qc.decided). Form "Thêm" bên dưới chỉ để GHI CHÚ kiểm hàng
+                                nội bộ của TM, KHÔNG phải kết quả chính thức. */}
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
                                 <div className="text-[10px] font-black uppercase text-slate-500">
-                                  Biên bản QC ({a.inspections.length})
+                                  Kết quả nghiệm thu — QAQC/ERP ({a.inspections.length})
                                 </div>
                                 <button
                                   onClick={() => setShowInspForm(a.id)}
-                                  className="text-[10px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
+                                  className="text-[10px] font-bold text-slate-500 hover:underline flex items-center gap-1"
+                                  title="Chỉ ghi chú kiểm hàng nội bộ — kết quả nghiệm thu chính thức do QAQC bên ERP quyết"
                                 >
                                   <span className="material-symbols-outlined text-[12px]">
-                                    add_circle
+                                    edit_note
                                   </span>
-                                  Thêm QC
+                                  Ghi chú nội bộ
                                 </button>
+                              </div>
+                              <div className="text-[9px] text-slate-400 italic mb-1">
+                                Nghiệm thu chính thức do QAQC bên ERP quyết và tự đồng bộ về đây. Mục
+                                &ldquo;Ghi chú nội bộ&rdquo; chỉ để TM lưu việc kiểm hàng của mình.
                               </div>
                               {a.inspections.length === 0 ? (
                                 <div className="text-[10px] text-slate-400 italic">

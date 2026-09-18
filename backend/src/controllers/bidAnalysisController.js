@@ -426,6 +426,12 @@ async function selectItemVendor(req, res, next) {
       },
     });
 
+    // Đổi lựa chọn NCC sau khi đã trình/được BGĐ duyệt thì lần duyệt cũ không còn khớp —
+    // kéo về EVALUATING để buộc trình BGĐ duyệt lại (khỏi tạo PO trên quyết định lỗi thời).
+    if (bid.status === 'PENDING_APPROVAL' || bid.status === 'APPROVED') {
+      await prisma.bidAnalysis.update({ where: { id: bidId }, data: { status: 'EVALUATING' } });
+    }
+
     // P0-4: ghi dấu vết — trước đây 508 dòng đã duyệt mà AuditLog trống trơn
     await writeAudit(req, vendorName ? 'BID_ITEM_VENDOR_SELECTED' : 'BID_ITEM_VENDOR_CLEARED', bidId, {
       itemId,
@@ -1604,6 +1610,28 @@ async function createPoFromBid(req, res, next) {
       });
     }
 
+    // CHỐT DUYỆT BGĐ (10/09/2026): chỉ được phát hành PO SAU KHI BGĐ đã duyệt bên ERP
+    // (ERP gửi 'approval-decided' → status='APPROVED'). Không còn tự tạo PO ở ecom.
+    //   - Chưa trình / đang chọn NCC (OPEN/EVALUATING/SELECTED) → phải bấm "Trình BGĐ duyệt".
+    //   - Đã trình, đang chờ (PENDING_APPROVAL) → chờ BGĐ quyết bên ERP.
+    if (bid.status !== 'APPROVED') {
+      const thongDiep = {
+        PENDING_APPROVAL: 'Đợt này đang chờ BGĐ duyệt bên ERP — chưa tạo PO được.',
+        SELECTED: 'Đã chọn NCC nhưng chưa trình BGĐ. Bấm "Trình BGĐ duyệt" trước.',
+        EVALUATING: 'Chưa trình BGĐ duyệt. Chọn NCC rồi bấm "Trình BGĐ duyệt".',
+        OPEN: 'Chưa trình BGĐ duyệt. Chọn NCC rồi bấm "Trình BGĐ duyệt".',
+        CANCELLED: 'Đợt đã huỷ — không tạo PO được.',
+      };
+      return res.status(409).json({
+        success: false,
+        error:
+          thongDiep[bid.status] ||
+          `Đợt đang ở trạng thái ${bid.status} — chỉ tạo PO khi BGĐ đã duyệt (APPROVED).`,
+        needApproval: true,
+        status: bid.status,
+      });
+    }
+
     // Filter items có vendor đã chọn + skip placeholder rows
     const itemsWithVendor = bid.items.filter((it) => {
       if (!it.selectedVendorName) return false;
@@ -1753,10 +1781,21 @@ async function createPoFromBid(req, res, next) {
           },
         });
 
-        // Create ContractDetail rows linked to this PO
+        // Create ContractDetail rows linked to this PO.
+        // Đặt contractNo = poCode làm SỐ HỢP ĐỒNG TẠM + contractDate = nay: nếu để null thì
+        // màn Quản lý Hợp đồng (contractController lọc `contractNo != null`) loại sạch dòng vừa
+        // tạo → người dùng bấm "Xem /hop-dong" thấy trống, tưởng mất dữ liệu. TM ký xong thay
+        // bằng số hợp đồng thật. Khớp khoá gom nhóm (contractNo|vendorName|contractType) và
+        // route chi tiết GET /contracts/:contractNo.
+        const ngayHopDong = new Date();
         for (const line of contractLines) {
           await tx.contractDetail.create({
-            data: { ...line, purchaseOrderId: po.id },
+            data: {
+              ...line,
+              purchaseOrderId: po.id,
+              contractNo: po.poCode,
+              contractDate: ngayHopDong,
+            },
           });
         }
 

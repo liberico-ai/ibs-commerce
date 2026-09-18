@@ -18,7 +18,6 @@ export default function LoginPage() {
       const data = await loginAPI(username, password);
 
       if (data.success && data.user) {
-        toast.success(`Chào mừng ${data.user.name}`);
         // S2-1: JWT lưu trong HttpOnly cookie; chỉ giữ flag UI gate + user info hiển thị.
         localStorage.setItem('ibshi_authed', '1');
         localStorage.setItem('ibshi_user', JSON.stringify(data.user));

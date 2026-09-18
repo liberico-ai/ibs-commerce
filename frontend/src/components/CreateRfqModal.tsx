@@ -13,10 +13,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { PROJECTS } from '@/context/ProjectContext';
+import { fetchProjects } from '@/lib/api';
 import { ensureCsrfToken } from '@/lib/api';
 import { BidCodeDisplay } from './BidCodeDisplay';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+
+// R-17: cookie không hoạt động cross-port trên HTTP local → phải gắn JWT qua Authorization
+// header. Trước đây modal này chỉ dùng credentials:'include' nên mọi lời gọi bị 401.
+const authHeader = (): Record<string, string> => {
+  const t = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
 
 interface PrItem {
   id: string;
@@ -51,6 +59,8 @@ export function CreateRfqModal({
 }) {
   const [step, setStep] = useState<1 | 2>(1); // 1 = chọn items, 2 = xác nhận
   const [projectCode, setProjectCode] = useState<string>(PROJECTS[0]?.code || '');
+  // Danh sách dự án THẬT từ DB (gồm cả dự án ERP đồng bộ sang), fallback về list cứng.
+  const [projectList, setProjectList] = useState<Array<{ id: string; code: string; name: string }>>(PROJECTS);
   const [matFilter, setMatFilter] = useState<string>('');
   const [items, setItems] = useState<PrItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -69,17 +79,43 @@ export function CreateRfqModal({
   const isAuthed =
     typeof window !== 'undefined' ? !!localStorage.getItem('ibshi_authed') : false;
 
+  // Nạp danh sách dự án thật từ DB (gồm dự án ERP đẩy sang) cho dropdown.
+  useEffect(() => {
+    if (!isAuthed) return;
+    fetchProjects()
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setProjectList(rows.map((r) => ({ id: r.id, code: r.code, name: r.name })));
+        }
+      })
+      .catch(() => {/* giữ list cứng nếu lỗi */});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Load PR items when project/filter changes
   useEffect(() => {
     if (!projectCode || !isAuthed) return;
     setIsLoadingItems(true);
     const params = new URLSearchParams({ projectCode });
     if (matFilter) params.set('materialGroupCode', matFilter);
-    fetch(`${API_URL}/api/v1/prs/items-for-bidding?${params}`, { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success) setItems(d.data || []);
-        else toast.error(d.error || 'Lỗi tải PR items');
+    fetch(`${API_URL}/api/v1/prs/items-for-bidding?${params}`, {
+      credentials: 'include',
+      headers: authHeader(),
+    })
+      .then(async (r) => ({ ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }))
+      .then(({ ok, status, body }) => {
+        if (ok && body.success) {
+          setItems(body.data || []);
+          return;
+        }
+        // Fetch lỗi → KHÔNG giữ lại items của dự án trước (gây hiểu nhầm là đã tải xong).
+        setItems([]);
+        if (status === 401) {
+          toast.error('Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại.');
+        } else {
+          // Backend trả lỗi ở field `message` (không phải `error`) → đọc cả hai để hiện đúng lý do.
+          toast.error(body.error || body.message || `Lỗi tải PR items (HTTP ${status})`);
+        }
       })
       .catch((e) => toast.error(`Lỗi mạng: ${e.message}`))
       .finally(() => setIsLoadingItems(false));
@@ -109,7 +145,10 @@ export function CreateRfqModal({
       materialGroupCode: mat,
       urgent: urgent ? '1' : '0',
     });
-    fetch(`${API_URL}/api/v1/bid-analyses/preview-bidcode?${params}`, { credentials: 'include' })
+    fetch(`${API_URL}/api/v1/bid-analyses/preview-bidcode?${params}`, {
+      credentials: 'include',
+      headers: authHeader(),
+    })
       .then((r) => r.json())
       .then((d) => {
         if (d.success) setPreviewCode(d.data.bidCode);
@@ -217,7 +256,7 @@ export function CreateRfqModal({
     setSubmitting(true);
     try {
       const csrfToken = await ensureCsrfToken();
-      const mutHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      const mutHeaders: Record<string, string> = { 'Content-Type': 'application/json', ...authHeader() };
       if (csrfToken) mutHeaders['X-CSRF-Token'] = csrfToken;
       if (groupByMat) {
         // Task A — Tạo N BID gom theo Nhóm VT
@@ -235,7 +274,7 @@ export function CreateRfqModal({
         });
         const d = await r.json();
         if (!r.ok || !d.success) {
-          toast.error(d.error || `HTTP ${r.status}`);
+          toast.error(r.status === 401 ? 'Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại.' : (d.error || d.message || `HTTP ${r.status}`));
           return;
         }
         const created = d.data.created || [];
@@ -309,7 +348,7 @@ export function CreateRfqModal({
                   onChange={(e) => setProjectCode(e.target.value)}
                   className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
                 >
-                  {PROJECTS.map((p) => (
+                  {projectList.map((p) => (
                     <option key={p.id} value={p.code}>
                       {p.code} — {p.name}
                     </option>

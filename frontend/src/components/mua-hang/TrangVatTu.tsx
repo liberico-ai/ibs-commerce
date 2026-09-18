@@ -27,11 +27,11 @@ import { CreateRfqModal } from '@/components/CreateRfqModal';
 import { ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
 import { toast, Toaster } from 'react-hot-toast';
-import type { PRDetail, PRStatus, FabricationCategory, ContractDetail } from '@/types/procurement';
-import { FAB_CATEGORIES_I090, FAB_CATEGORIES_I095 } from '@/lib/mockPRData';
+import type { PRDetail, PRStatus, ContractDetail } from '@/types/procurement';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
-import { PROJECTS, type Project } from '@/context/ProjectContext';
+import { type Project } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 
 // ─── Quy trình mua sắm 6 bước ────────────────────────────────────────────────
 
@@ -57,34 +57,18 @@ const STATUS_FLOW: PRStatus[] = [
 const nextStatus = (cur: PRStatus): PRStatus =>
   STATUS_FLOW[Math.min(STATUS_FLOW.indexOf(cur) + 1, STATUS_FLOW.length - 1)];
 
-// ─── Map project id → fab categories ─────────────────────────────────────────
-
-const FAB_CAT_MAP: Record<string, FabricationCategory[]> = {
-  p001: FAB_CATEGORIES_I095, // VPI-I-095 (BISON/VOGT — SCR System)
-  p002: FAB_CATEGORIES_I090, // VPI-I-090 (BRADEN — Air Duct & Filtration)
-};
-
-function getActiveFabCategories(projectIds: string[]): FabricationCategory[] {
-  const merged = new Map<string, FabricationCategory>();
-  for (const pid of projectIds) {
-    const cats = FAB_CAT_MAP[pid] ?? [];
-    for (const cat of cats) {
-      if (!merged.has(cat.code)) merged.set(cat.code, cat);
-    }
-  }
-  return Array.from(merged.values()).sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
 // ─── Upload Modal ────────────────────────────────────────────────────────────
 
 function UploadModal({
   onClose,
   onUpload,
   isLoading,
+  projects,
 }: {
   onClose: () => void;
   onUpload: (file: File, project: Project) => void;
   isLoading: boolean;
+  projects: Project[];
 }) {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -125,7 +109,7 @@ function UploadModal({
               Chọn dự án <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto pr-1">
-              {PROJECTS.map((p) => (
+              {projects.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setSelectedProject(p)}
@@ -298,6 +282,7 @@ interface Props {
 
 export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const router = useRouter();
+  const { allProjects } = useWorkspace();
 
   // View mode tab: workflow (default) hoặc detail PR-090
   const [viewModeTuChon, setViewMode] = useState<ViewMode>('workflow');
@@ -353,10 +338,6 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [actionDropOpen, statusDropOpen, viewDropOpen, revDropOpen]);
-
-  // Tất cả projects — fab categories dùng cho PR-090 detail
-  const allProjectIds = PROJECTS.map((p) => p.id);
-  const activeFabCats = getActiveFabCategories(allProjectIds);
 
   // ─── Reload PR data từ backend (dùng cho cả mount và sau update) ────────
   const reloadPrs = async () => {
@@ -505,13 +486,13 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
     }
     // Tên lấy từ chính dữ liệu — bảng Project trong cơ sở dữ liệu đã có tên thật cho
     // cả 12 mã, kể cả PKG-* (anh Hưng xác nhận 15/08: đó là dự án thật).
-    // Hằng số PROJECTS chỉ còn dùng để dự phòng tên và để GIỮ LẠI dự án chưa có dòng nào.
+    // allProjects (nạp từ API, dự án thật) dùng để dự phòng tên và GIỮ LẠI dự án chưa có dòng nào.
     const ten = new Map<string, string>();
     for (const pr of prs) {
       const p = pr.pr?.project;
       if (p?.code && p.name && !ten.has(p.code)) ten.set(p.code, p.name);
     }
-    for (const p of PROJECTS) if (!ten.has(p.code)) ten.set(p.code, p.name);
+    for (const p of allProjects) if (!ten.has(p.code)) ten.set(p.code, p.name);
 
     const ra = [...dem.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -519,11 +500,11 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
 
     // Dự án trong danh mục nhưng chưa có dòng nào vẫn phải hiện, kèm số 0 —
     // anh Hưng chốt 15/08 mục 18: "giữ lại". Xếp cuối vì chưa có việc.
-    for (const p of PROJECTS) {
+    for (const p of allProjects) {
       if (!dem.has(p.code)) ra.push({ code: p.code, name: p.name, count: 0 });
     }
     return ra;
-  }, [prs]);
+  }, [prs, allProjects]);
 
   const tableFilters = useTableFilters<PRDetail>({
     searchFields: ['itemCode', 'itemName', 'profile', 'grade', 'remarks'],
@@ -607,6 +588,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           onClose={() => setShowUploadModal(false)}
           onUpload={handleUpload}
           isLoading={isLoading}
+          projects={allProjects}
         />
       )}
       {showUpdateModal && (
@@ -615,8 +597,8 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           onSuccess={() => {
             reloadPrs();
           }}
-          projects={PROJECTS}
-          defaultProjectId={PROJECTS[0].id}
+          projects={allProjects}
+          defaultProjectId={allProjects[0]?.id}
         />
       )}
       {showCreateRfqModal && (

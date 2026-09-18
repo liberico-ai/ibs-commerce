@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { fetchContracts, type ContractRow } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
@@ -30,6 +30,7 @@ const fmtMoney = (v: number, currency = 'VND') => {
 
 export default function HopDongPage() {
   const router = useRouter();
+  const { allProjects } = useWorkspace();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
   const searchParams = useSearchParams();
@@ -220,7 +221,7 @@ export default function HopDongPage() {
               className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
             >
               <option value="all">Tất cả</option>
-              {PROJECTS.map((p) => (
+              {allProjects.map((p) => (
                 <option key={p.id} value={p.code}>
                   {p.code}
                 </option>
