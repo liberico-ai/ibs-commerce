@@ -7,7 +7,7 @@
  * Phân biệt DOM/IMP với fields đầy đủ.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { fetchContracts, type ContractRow } from '@/lib/api';
@@ -293,9 +293,8 @@ export default function HopDongPage() {
                 const key = `${c.contractNo}-${c.vendorName}-${c.contractType}`;
                 const isExp = expandedKey === key;
                 return (
-                  <>
+                  <Fragment key={key}>
                     <tr
-                      key={key}
                       onClick={() => setExpandedKey(isExp ? null : key)}
                       className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
                     >
@@ -440,7 +439,7 @@ export default function HopDongPage() {
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>

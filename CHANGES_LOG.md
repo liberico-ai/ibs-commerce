@@ -22,6 +22,136 @@
 
 ---
 
+## 2026-09-21
+
+### 2026-09-23 | fix: gắn prDetailId cho PO từ BID + màn Hàng về hiện mã/tên/dự án + lọc dự án
+
+**What:** ibshi1-f4 chỉ gốc: contractLines từ BID không gắn prDetailId → màn Hàng về/Hợp đồng tra
+qua prDetail đều rỗng (mã VT, tên, dự án trống; lọc dự án trắng bảng). 4 việc:
+1. createPoFromBid: map itemCode→prDetailId (qua bid.prLinks) rồi gắn `prDetailId` vào ContractDetail.
+   BidQuoteItem KHÔNG có prDetailId nên khớp qua itemCode (createBidFromPR chép itemCode từ PrDetail);
+   không khớp → null. → PO MỚI có đủ mã VT/tên/dự án.
+2. arrivalsController: dòng prDetail null lùi về trường trên chính ContractDetail (itemName←notes,
+   profile←actualProfile, grade←actualGrade, project←projectCode) → không trắng bảng.
+3. Lọc dự án dùng thẳng ContractDetail.projectCode (bỏ đi vòng prDetail.pr.project).
+4. FE warehouse: thêm ô chọn dự án (useWorkspace().allProjects), lọc client-side.
+
+**Files:**
+  - backend/src/controllers/bidAnalysisController.js — prDetailByItemCode map + prDetailId trong contractLines
+  - backend/src/controllers/arrivalsController.js — fallback item/project, lọc theo projectCode
+  - frontend/src/app/warehouse/page.tsx — dropdown dự án + filterProject
+
+**Verify:** `node --check` + `tsc` 0 lỗi. GET /arrivals: 7 dòng hiện tên VT + dự án 25-VPI-I-095;
+lọc ?projectCode=25-VPI-I-095 → 7 dòng. (Dòng CŨ vẫn thiếu itemCode do prDetailId đã null từ trước
++ ContractDetail không có cột itemCode; PO tạo mới sau fix sẽ có.)
+
+**Rollback:** `git checkout -- backend/src/controllers/bidAnalysisController.js backend/src/controllers/arrivalsController.js frontend/src/app/warehouse/page.tsx`
+
+**Chưa làm (đề xuất ibshi1-f4, ngoài phạm vi):** phân trang / gộp theo số HĐ cho màn Hàng về khi
+dữ liệu lên hàng trăm–nghìn dòng (263 dòng demand/dự án). listArrivals hiện không take/skip. Cần task riêng.
+
+---
+
+### 2026-09-23 | bugfix: màn Hàng về & QC ẩn HĐ chưa về → hợp đồng mới không bao giờ hiện
+
+**What:** ibshi1-f4 bắt: listArrivals mặc định lọc `arrivedDate != null` (ẩn dòng chưa về), mà ngày
+hàng về CHỈ đặt được từ chính màn đó → bế tắc, HĐ mới (PO-260923-001, arrivedDate null) không hiện.
+Vá: mặc định hiện TẤT CẢ; hasArrived='arrived'|'pending' để lọc. FE thêm chip lọc "Tất cả / Chờ về /
+Đã về" (client-side) + fetchArrivals nhận hasArrived.
+
+**Files:**
+  - backend/src/controllers/arrivalsController.js — listArrivals: bỏ lọc mặc định, hỗ trợ hasArrived
+  - frontend/src/lib/api.ts — fetchArrivals nhận hasArrived
+  - frontend/src/app/warehouse/page.tsx — chip lọc "Tất cả/Chờ về/Đã về" + filterArrived
+
+**Verify:** `node --check` + `tsc` 0 lỗi. GET /arrivals mặc định trả 7 dòng (1 đã về, 6 chờ về, gồm PO-260923-001).
+
+**Rollback:** `git checkout -- backend/src/controllers/arrivalsController.js frontend/src/lib/api.ts frontend/src/app/warehouse/page.tsx`
+
+---
+
+### 2026-09-23 | bugfix: React key warning ở bảng Quản lý Hợp đồng (HopDongPage tbody)
+
+**What:** Cùng lỗi như /bao-gia trước đó — map trong `<tbody>` trả fragment rút gọn `<>` bọc 2 `<tr>`,
+key đặt ở tr con thay vì fragment. Đổi `<>` → `<Fragment key={key}>`. Chỉ warning, không ảnh hưởng.
+**Files:** frontend/src/app/hop-dong/page.tsx
+**Verify:** `npx tsc --noEmit` 0 lỗi.
+**Rollback:** `git checkout -- frontend/src/app/hop-dong/page.tsx`
+
+---
+
+### 2026-09-23 | ui: màn Hàng về & QC — thay window.prompt/confirm bằng form popup
+
+**What:** Chủ đầu tư/ibshi1-f4 yêu cầu bỏ hộp thoại trình duyệt trên /warehouse (7 chỗ: 4 prompt +
+3 confirm). Nặng nhất: "Ghi nhận hàng về" cũ bắt điền 2 prompt nối tiếp (ngày → SL), Huỷ ở hộp 2
+vẫn ghi ngày. Gộp thành form popup:
+- Ghi nhận hàng về: ngày (date) + SL thực giao (kèm "đặt hàng X uom" + cảnh báo lệch, vẫn cho lưu).
+- Bàn giao SX: ngày. Mời QC: ghi chú + cảnh báo chưa có ngày hàng về.
+- Header form hiện tên VT + quy cách + số HĐ + NCC (biết đang ghi dòng nào — quan trọng khi hàng trăm dòng).
+- Esc / bấm ra ngoài / nút Huỷ (không ghi gì); tự focus ô đầu.
+- 3 confirm (huỷ bàn giao, xoá biên bản QC) → dùng useConfirm (popup hệ).
+
+**Files:**
+  - frontend/src/components/mua-hang/ArrivalActionDialog.tsx (mới)
+  - frontend/src/app/warehouse/page.tsx — dùng ArrivalActionDialog + useConfirm; bỏ hết prompt/confirm native
+
+**Verify:** grep prompt/confirm native /warehouse = 0; `tsc` 0 lỗi; /warehouse serve 200.
+**Rollback:** `git checkout -- frontend/src/app/warehouse/page.tsx && rm frontend/src/components/mua-hang/ArrivalActionDialog.tsx`
+
+---
+
+### 2026-09-23 | ui: tạo PO lỗi mạng vẫn refresh đợt (tránh nút "Tạo PO" hiện tiếp dù đã CONTRACTED)
+
+**What:** Khi createPoFromBid lỗi MẠNG (vd backend --watch restart) sau lúc PO đã tạo xong ở
+backend, handleCreatePO không refresh → UI kẹt trạng thái cũ (APPROVED), nút "Tạo PO" vẫn hiện
+dù đợt đã CONTRACTED → bấm lại ra 409. Nay catch của handleCreatePO cũng gọi fetchBidAnalyses +
+reloadDetail để đồng bộ trạng thái thật (đã CONTRACTED → nút tự đổi "Đã có PO — Xem /hop-dong").
+
+**Files:** frontend/src/app/duyet/page.tsx — thêm refresh trong catch của handleCreatePO.
+**Verify:** `npx tsc --noEmit` 0 lỗi.
+**Rollback:** `git checkout -- frontend/src/app/duyet/page.tsx`
+
+---
+
+### 2026-09-23 | ui: thay window.confirm() ở màn Duyệt bằng popup trong app
+
+**What:** Hộp thoại xác nhận dùng `window.confirm()` (giao diện trình duyệt, không theo theme).
+Thêm hook dùng chung `useConfirm()` (popup promise-based) và thay 4 chỗ confirm ở /duyet:
+giao cả gói NCC, tự chọn giá thấp nhất, Trình BGĐ duyệt, Tạo PO.
+
+**Files:**
+  - frontend/src/components/ConfirmDialog.tsx (mới) — hook useConfirm() + popup
+  - frontend/src/app/duyet/page.tsx — thay 4 window.confirm() bằng await askConfirm()
+
+**Verify:** `npx tsc --noEmit` 0 lỗi; grep confirm( native trong /duyet = 0; /duyet serve 200.
+
+**Rollback:** `git checkout -- frontend/src/app/duyet/page.tsx && rm frontend/src/components/ConfirmDialog.tsx`
+
+**Còn native:** màn Hàng về (/warehouse) còn confirm/prompt của handleRequestQc/handleSetArrived
+— dùng lại useConfirm được, làm sau nếu cần (chưa trong phạm vi lần này).
+
+---
+
+### 2026-09-21 | bugfix: ghi SL thực giao (updateArrival) không báo grn.received → Kho ERP không nhập được
+
+**What:** ibshi1-f4 bắt: màn Hàng về ghi deliveredQty qua `updateArrival` KHÔNG bắn grn.received
+(chỉ receiveMaterial mới bắn, mà chưa màn nào gọi). Hệ quả: ERP không biết hàng về → dù QC đạt,
+Kho ERP vẫn trống, không nhập được (PO receivedQty=0, 0 phiếu kho). Vá: `updateArrival` khi có
+`deliveredQty` trong body → bắn `grn.received` (fire-and-forget, sau response, KHÔNG cộng tồn).
+
+**Files:**
+  - backend/src/controllers/arrivalsController.js — updateArrival bắn grn.received {remoteId=cd.id, grnCode, poCode, receivedDate, lines:[{itemCode,itemName,quantity,uom}]}
+
+**Verify:** `node --check` OK. PATCH /arrivals/:id {arrivedDate, deliveredQty:480} → 200, deliveredQty ghi, grn.received bắn đi.
+
+**Rollback:** `git checkout -- backend/src/controllers/arrivalsController.js`
+
+**Lưu ý test:** 2 PO test (PO-260917-001/002) có ContractDetail.prDetailId=null (PO từ bid demo,
+không nối PR) → itemCode=null, ERP không khớp dòng. Muốn thử trọn vẹn Kho-nhập: tạo RFQ MỚI từ
+nhu cầu ERP (25-VPI-I-095 đã có 263 dòng đủ mã) → PO sinh ra mang itemCode thật.
+
+---
+
 ## 2026-09-18
 
 ### 2026-09-18 | bugfix: dropdown dự án dùng list mock 4 → đọc 31 dự án thật (nhiều màn)

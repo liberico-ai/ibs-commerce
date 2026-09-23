@@ -34,6 +34,7 @@ import {
   type VendorScoreRow,
 } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useConfirm } from '@/components/ConfirmDialog';
 import { fmtMoney, fmtNum } from '@/lib/format';
 import {
   offerOf,
@@ -63,6 +64,7 @@ function DuyetContent() {
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [creatingPO, setCreatingPO] = useState(false);
   const [submittingErp, setSubmittingErp] = useState(false);
+  const { confirm: askConfirm, dialog: confirmDialog } = useConfirm();
   const [invalidLines, setInvalidLines] = useState<
     Array<{ itemCode?: string | null; vendorName?: string | null; lyDo: string }> | null
   >(null);
@@ -118,7 +120,11 @@ function DuyetContent() {
   const handleSelectVendorAllItems = async (vendorId: string, vendorName: string) => {
     if (!selectedBidId) return;
     const soDong = bidDetail?.items?.length || 0;
-    if (!confirm(`Giao toàn bộ ${soDong} dòng của gói này cho ${vendorName}?`)) return;
+    if (!(await askConfirm({
+      title: 'Giao cả gói',
+      message: `Giao toàn bộ ${soDong} dòng của gói này cho ${vendorName}?`,
+      confirmText: 'Giao gói',
+    }))) return;
     try {
       const r = await selectBidVendor(selectedBidId, vendorId);
       if (!r.success) throw new Error(r.error || 'Không rõ lỗi');
@@ -145,7 +151,11 @@ function DuyetContent() {
   // AUTO_MIN_PRICE — hệ thống tự chọn NCC rẻ nhất
   const handleAutoMinPrice = async () => {
     if (!selectedBidId) return;
-    if (!confirm('Để hệ thống tự chọn NCC rẻ nhất cho từng dòng? Lựa chọn thủ công hiện có sẽ bị ghi đè.')) return;
+    if (!(await askConfirm({
+      title: 'Tự chọn giá thấp nhất',
+      message: 'Để hệ thống tự chọn NCC rẻ nhất cho từng dòng? Lựa chọn thủ công hiện có sẽ bị ghi đè.',
+      confirmText: 'Tự chọn',
+    }))) return;
     const id = toast.loading('Đang chọn tự động...');
     try {
       const r = await autoSelectMinPrice(selectedBidId);
@@ -188,10 +198,13 @@ function DuyetContent() {
       return;
     }
     if (
-      !confirm(
-        `Trình ${assigned}/${total} dòng đã chọn NCC sang ERP cho BGĐ duyệt?\n` +
-          'Sau khi trình, đợt chuyển "Chờ BGĐ duyệt" và chỉ tạo PO được khi BGĐ duyệt bên ERP.'
-      )
+      !(await askConfirm({
+        title: 'Trình BGĐ duyệt',
+        message:
+          `Trình ${assigned}/${total} dòng đã chọn NCC sang ERP cho BGĐ duyệt?\n` +
+          'Sau khi trình, đợt chuyển "Chờ BGĐ duyệt" và chỉ tạo PO được khi BGĐ duyệt bên ERP.',
+        confirmText: 'Trình BGĐ',
+      }))
     )
       return;
 
@@ -229,7 +242,7 @@ function DuyetContent() {
           ? `Đã duyệt ${assigned}/${total} items. Tạo PO ngay (chỉ items đã duyệt)?`
           : `Đã duyệt đủ ${total}/${total} items. Tạo PO?`;
     if (assigned === 0) { toast.error(msg); return; }
-    if (!confirm(msg)) return;
+    if (!(await askConfirm({ title: 'Tạo PO / HĐ', message: msg, confirmText: 'Tạo PO' }))) return;
 
     setCreatingPO(true);
     const toastId = toast.loading('Đang tạo PO + chi tiết hợp đồng...');
@@ -254,6 +267,14 @@ function DuyetContent() {
       } else {
         toast.error(`Lỗi tạo PO: ${err.message}`, { id: toastId });
       }
+      // Lỗi MẠNG (vd backend restart) có thể xảy ra SAU khi PO đã tạo xong ở backend → đồng bộ
+      // lại đợt để giao diện khớp thực tế (nếu đã CONTRACTED thì nút tự đổi "Đã có PO"), tránh
+      // để nút "Tạo PO" hiện tiếp gây bấm lại → 409.
+      try {
+        const refreshed = await fetchBidAnalyses();
+        setBidList(refreshed);
+        await reloadDetail(selectedBidId);
+      } catch { /* bỏ qua nếu refresh cũng lỗi */ }
     } finally {
       setCreatingPO(false);
     }
@@ -264,6 +285,7 @@ function DuyetContent() {
   return (
     <div className="flex min-h-screen bg-[#f4f6fb]">
       <Toaster position="top-right" />
+      {confirmDialog}
       <Sidebar />
 
       <div className="flex-1 ml-64 flex h-screen overflow-hidden">

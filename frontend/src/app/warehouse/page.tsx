@@ -21,6 +21,9 @@ import {
   type ArrivalStats,
 } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useWorkspace } from '@/context/WorkspaceContext';
+import { useConfirm } from '@/components/ConfirmDialog';
+import { ArrivalActionDialog, type ArrivalActionMode } from '@/components/mua-hang/ArrivalActionDialog';
 
 const QC_CFG: Record<string, { label: string; cls: string; icon: string }> = {
   PENDING: {
@@ -61,6 +64,11 @@ export default function WarehousePage() {
   const [search, setSearch] = useState('');
   const [filterQC, setFilterQC] = useState<string>('all');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
+  const [filterArrived, setFilterArrived] = useState<'all' | 'arrived' | 'pending'>('all');
+  const [filterProject, setFilterProject] = useState<string>('all');
+  const { allProjects } = useWorkspace();
+  const { confirm: askConfirm, dialog: confirmDialog } = useConfirm();
+  const [actionDlg, setActionDlg] = useState<{ mode: ArrivalActionMode; a: ArrivalRow } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Inspection form
@@ -100,6 +108,9 @@ export default function WarehousePage() {
   const filtered = arrivals.filter((a) => {
     if (filterQC !== 'all' && a.qcStatus !== filterQC) return false;
     if (filterType !== 'all' && a.contractType !== filterType) return false;
+    if (filterArrived === 'arrived' && !a.arrivedDate) return false;
+    if (filterArrived === 'pending' && a.arrivedDate) return false;
+    if (filterProject !== 'all' && a.project?.code !== filterProject) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -114,79 +125,71 @@ export default function WarehousePage() {
     ? filtered.filter((a) => (a.contractNo ?? '') === loHopDong)
     : filtered;
 
+  // Hàng về / Bàn giao / Mời QC → mở form popup (thay window.prompt). Huỷ bàn giao → popup xác nhận.
   const handleHandover = async (a: ArrivalRow) => {
     if (a.isHandedOver) {
-      if (!confirm('Huỷ trạng thái bàn giao sản xuất?')) return;
+      if (
+        !(await askConfirm({
+          title: 'Huỷ bàn giao SX',
+          message: 'Huỷ trạng thái bàn giao sản xuất của dòng này?',
+          confirmText: 'Huỷ bàn giao',
+          tone: 'danger',
+        }))
+      )
+        return;
       const r = await updateArrival(a.id, { handoverToProductDate: null });
       if (r.success) {
         toast.success('Đã huỷ bàn giao');
         load();
-      }
-    } else {
-      const today = new Date().toISOString().slice(0, 10);
-      const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
-      if (!date) return;
-      const r = await updateArrival(a.id, { handoverToProductDate: date });
-      if (r.success) {
-        toast.success('Đã đánh dấu bàn giao SX');
-        load();
-      } else {
-        toast.error(r.error || 'Lỗi cập nhật');
-      }
+      } else toast.error(r.error || 'Lỗi cập nhật');
+      return;
     }
+    setActionDlg({ mode: 'handover', a });
   };
 
-  const handleSetArrived = async (a: ArrivalRow) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const date = prompt('Ngày hàng về kho (YYYY-MM-DD):', a.arrivedDate?.slice(0, 10) || today);
-    if (!date) return;
-    // Số lượng thực giao theo dòng — để trống thì giữ nguyên số cũ.
-    const qtyStr = prompt(
-      `Số lượng thực giao (đặt hàng ${fmtNum(a.contractQty)} ${a.item?.uom || ''}):`,
-      String(a.deliveredQty || a.contractQty || '')
-    );
-    const data: { arrivedDate: string; deliveredQty?: number } = { arrivedDate: date };
-    if (qtyStr !== null && qtyStr.trim() !== '') {
-      const q = Number(qtyStr);
-      if (!Number.isFinite(q) || q < 0) {
-        toast.error('Số lượng không hợp lệ');
-        return;
-      }
-      data.deliveredQty = q;
-    }
-    const r = await updateArrival(a.id, data);
-    if (r.success) {
-      toast.success('Đã cập nhật hàng về');
-      load();
-    } else {
-      toast.error(r.error || 'Lỗi cập nhật');
-    }
-  };
+  const handleSetArrived = (a: ArrivalRow) => setActionDlg({ mode: 'receive', a });
 
-  // Mời QC: bắn qc.requested sang ERP để QAQC nghiệm thu (theo PO).
-  const handleRequestQc = async (a: ArrivalRow) => {
+  const handleRequestQc = (a: ArrivalRow) => {
     if (!a.purchaseOrderId) {
       toast.error('Dòng này chưa gắn đơn hàng (PO) — không mời QC được');
       return;
     }
-    if (!a.arrivedDate && !confirm('Chưa ghi ngày hàng về. Vẫn mời QC?')) return;
-    const note = prompt('Ghi chú mời QC (tuỳ chọn):', '') ?? undefined;
-    const id = toast.loading('Đang mời QC (báo sang ERP)…');
+    setActionDlg({ mode: 'requestQc', a });
+  };
+
+  // Xử lý submit từ form popup (Ghi nhận hàng về / Bàn giao / Mời QC).
+  const submitAction = async (v: { date?: string; qty?: number; note?: string }) => {
+    if (!actionDlg) return;
+    const { mode, a } = actionDlg;
     try {
-      const r = await requestQc(a.purchaseOrderId, note);
-      if (r.success) {
-        toast.success(r.message || 'Đã mời QC', { id });
-        load();
+      if (mode === 'receive') {
+        const r = await updateArrival(a.id, {
+          arrivedDate: v.date,
+          ...(v.qty !== undefined ? { deliveredQty: v.qty } : {}),
+        });
+        if (r.success) { toast.success('Đã ghi nhận hàng về'); load(); }
+        else { toast.error(r.error || 'Lỗi cập nhật'); return; }
+      } else if (mode === 'handover') {
+        const r = await updateArrival(a.id, { handoverToProductDate: v.date });
+        if (r.success) { toast.success('Đã đánh dấu bàn giao SX'); load(); }
+        else { toast.error(r.error || 'Lỗi cập nhật'); return; }
       } else {
-        toast.error(
-          r.chuaCauHinh
-            ? 'Chưa cấu hình đường sang ERP (ERP_API_URL/ERP_WEBHOOK_SECRET)'
-            : r.error || 'Không mời QC được',
-          { id }
-        );
+        const id = toast.loading('Đang mời QC (báo sang ERP)…');
+        const r = await requestQc(a.purchaseOrderId!, v.note);
+        if (r.success) { toast.success(r.message || 'Đã mời QC', { id }); load(); }
+        else {
+          toast.error(
+            r.chuaCauHinh
+              ? 'Chưa cấu hình đường sang ERP (ERP_API_URL/ERP_WEBHOOK_SECRET)'
+              : r.error || 'Không mời QC được',
+            { id }
+          );
+          return;
+        }
       }
+      setActionDlg(null);
     } catch (e) {
-      toast.error(`Lỗi: ${e instanceof Error ? e.message : 'unknown'}`, { id });
+      toast.error(`Lỗi: ${e instanceof Error ? e.message : 'unknown'}`);
     }
   };
 
@@ -221,7 +224,7 @@ export default function WarehousePage() {
   };
 
   const removeInspection = async (id: string) => {
-    if (!confirm('Xoá biên bản QC này?')) return;
+    if (!(await askConfirm({ title: 'Xoá biên bản QC', message: 'Xoá biên bản QC này?', confirmText: 'Xoá', tone: 'danger' }))) return;
     const r = await deleteInspectionRecord(id);
     if (r.success) {
       toast.success('Đã xoá');
@@ -232,6 +235,15 @@ export default function WarehousePage() {
   return (
     <div className="flex min-h-screen bg-[#f4f6fb]">
       <Toaster position="top-right" />
+      {confirmDialog}
+      {actionDlg && (
+        <ArrivalActionDialog
+          mode={actionDlg.mode}
+          arrival={actionDlg.a}
+          onClose={() => setActionDlg(null)}
+          onSubmit={submitAction}
+        />
+      )}
       <Sidebar />
 
       <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
@@ -379,6 +391,40 @@ export default function WarehousePage() {
               </button>
             ))}
           </div>
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { k: 'all', l: 'Tất cả' },
+                { k: 'pending', l: 'Chờ về' },
+                { k: 'arrived', l: 'Đã về' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.k}
+                onClick={() => setFilterArrived(t.k)}
+                className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                  filterArrived === t.k
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-slate-500 border-slate-200 hover:border-blue-600'
+                }`}
+              >
+                {t.l}
+              </button>
+            ))}
+          </div>
+          <select
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            className="px-2 py-1.5 text-[10px] font-bold border border-slate-200 rounded-lg bg-white text-slate-600"
+            title="Lọc theo dự án"
+          >
+            <option value="all">Tất cả dự án</option>
+            {allProjects.map((p) => (
+              <option key={p.id} value={p.code}>
+                {p.code}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Table */}

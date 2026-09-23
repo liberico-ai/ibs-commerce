@@ -22,15 +22,16 @@ async function listArrivals(req, res, next) {
     const { search, qc, type, projectCode, hasArrived } = req.query;
 
     const where = {};
-    // Mặc định chỉ lấy các HĐ đã có arrivedDate
-    if (hasArrived !== 'all') {
-      where.arrivedDate = { not: null };
-    }
+    // Mặc định (không lọc / 'all') hiện TẤT CẢ — kể cả HĐ chưa về, vì đây là màn theo dõi mốc
+    // từ đặt hàng → bàn giao, và ngày hàng về CHỈ đặt được từ chính màn này (ẩn hết dòng chưa
+    // về thì hợp đồng mới không bao giờ hiện → bế tắc).
+    //   hasArrived='arrived' → đã về · 'pending' → chờ về · còn lại → tất cả
+    if (hasArrived === 'arrived') where.arrivedDate = { not: null };
+    else if (hasArrived === 'pending') where.arrivedDate = null;
     if (type) where.contractType = type;
-    if (projectCode) {
-      const p = await prisma.project.findFirst({ where: { code: projectCode } });
-      if (p) where.prDetail = { pr: { projectId: p.id } };
-    }
+    // Lọc theo mã dự án ghi thẳng trên ContractDetail (không đi vòng qua prDetail.pr — dòng
+    // prDetail null vẫn lọc được, và ContractDetail.projectCode đã được set khi tạo PO).
+    if (projectCode) where.projectCode = projectCode;
     if (search) {
       where.OR = [
         { contractNo: { contains: search, mode: 'insensitive' } },
@@ -83,15 +84,17 @@ async function listArrivals(req, res, next) {
         status: r.status,
         qcStatus,
         isHandedOver,
+        // Ưu tiên prDetail; dòng không đi từ PR (nhập khẩu / OCR / bid demo cũ, prDetail null)
+        // thì lùi về trường trên chính ContractDetail để không trắng bảng.
         item: {
-          itemCode: r.prDetail?.itemCode,
-          itemName: r.prDetail?.itemName,
-          uom: r.prDetail?.uom,
-          profile: r.prDetail?.profile,
-          grade: r.prDetail?.grade,
+          itemCode: r.prDetail?.itemCode || null,
+          itemName: r.prDetail?.itemName || r.notes || null,
+          uom: r.prDetail?.uom || null,
+          profile: r.prDetail?.profile || r.actualProfile || null,
+          grade: r.prDetail?.grade || r.actualGrade || null,
         },
-        project: r.prDetail?.pr?.project || null,
-        prRef: r.prDetail?.pr?.prRef,
+        project: r.prDetail?.pr?.project || (r.projectCode ? { code: r.projectCode, name: r.projectCode } : null),
+        prRef: r.prDetail?.pr?.prRef || null,
         inspections: r.inspections.map((i) => ({
           id: i.id,
           reportNo: i.reportNo,
@@ -173,6 +176,41 @@ async function updateArrival(req, res, next) {
     }
     const updated = await prisma.contractDetail.update({ where: { id }, data });
     res.json({ success: true, data: updated });
+
+    // Ghi nhận HÀNG VỀ (có deliveredQty) → báo grn.received sang ERP để Kho ERP ghi phiếu
+    // "chờ nhập". Nếu không, ERP không biết hàng đã về → dù QC đạt Kho vẫn không nhập được.
+    // Bắn SAU khi đã trả response (fire-and-forget), KHÔNG cộng tồn (tồn tăng khi Kho nhập sau QC).
+    if ('deliveredQty' in req.body) {
+      try {
+        const cd = await prisma.contractDetail.findUnique({
+          where: { id },
+          include: {
+            purchaseOrder: { select: { id: true, poCode: true } },
+            prDetail: { select: { itemCode: true, itemName: true, uom: true } },
+          },
+        });
+        if (cd?.purchaseOrder?.poCode) {
+          require('../lib/erpWebhook')
+            .guiErp('grn.received', {
+              remoteId: cd.id, // 1 lô/1 dòng — ERP cộng dồn theo remoteId, sửa lại không đẻ phiếu mới
+              grnCode: `GRN-${cd.purchaseOrder.poCode}`,
+              poCode: cd.purchaseOrder.poCode,
+              receivedDate: (cd.arrivedDate || new Date()).toISOString(),
+              lines: [
+                {
+                  itemCode: cd.prDetail?.itemCode || null,
+                  itemName: cd.prDetail?.itemName || cd.notes || null,
+                  quantity: Number(cd.deliveredQty) || 0,
+                  uom: cd.prDetail?.uom || null,
+                },
+              ],
+            })
+            .catch(() => undefined);
+        }
+      } catch {
+        /* không chặn: ghi hàng về vẫn thành công dù báo ERP lỗi */
+      }
+    }
   } catch (error) {
     next(error);
   }

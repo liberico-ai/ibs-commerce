@@ -1591,6 +1591,7 @@ async function createPoFromBid(req, res, next) {
         project: { select: { code: true } },
         items: { orderBy: { itemOrder: 'asc' } },
         vendors: true,
+        prLinks: { include: { prDetail: { select: { id: true, itemCode: true } } } },
       },
     });
     if (!bid) {
@@ -1630,6 +1631,13 @@ async function createPoFromBid(req, res, next) {
         needApproval: true,
         status: bid.status,
       });
+    }
+
+    // Map itemCode → prDetailId (từ prLinks của BID) để gắn ContractDetail.prDetailId.
+    const prDetailByItemCode = new Map();
+    for (const link of bid.prLinks || []) {
+      const code = link.prDetail?.itemCode;
+      if (code && !prDetailByItemCode.has(code)) prDetailByItemCode.set(code, link.prDetail.id);
     }
 
     // Filter items có vendor đã chọn + skip placeholder rows
@@ -1754,6 +1762,10 @@ async function createPoFromBid(req, res, next) {
           const total = offer.totalPrice > 0 ? offer.totalPrice : unitPrice * qty;
           totalValue += total;
           contractLines.push({
+            // Gắn prDetailId (khớp itemCode qua prLinks) → màn Hàng về/Hợp đồng tra được mã VT,
+            // tên, dự án + lọc theo dự án. BidQuoteItem không giữ prDetailId nên map qua itemCode
+            // (createBidFromPR chép itemCode từ chính PrDetail). Không khớp → null (dòng ngoài PR).
+            prDetailId: prDetailByItemCode.get(it.itemCode) || null,
             contractType,
             dataSource: 'BID_QUOTE',
             projectCode: bid.project?.code || null,

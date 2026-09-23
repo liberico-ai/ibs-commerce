@@ -1103,12 +1103,14 @@ export async function fetchArrivals(filters?: {
   qc?: string;
   type?: string;
   projectCode?: string;
+  hasArrived?: 'all' | 'arrived' | 'pending';
 }): Promise<ArrivalRow[]> {
   const params = new URLSearchParams();
   if (filters?.search) params.set('search', filters.search);
   if (filters?.qc) params.set('qc', filters.qc);
   if (filters?.type) params.set('type', filters.type);
   if (filters?.projectCode) params.set('projectCode', filters.projectCode);
+  if (filters?.hasArrived) params.set('hasArrived', filters.hasArrived);
   const qs = params.toString();
   const r = await apiRequest<{ success: boolean; data: ArrivalRow[] }>(
     '/api/v1/arrivals' + (qs ? `?${qs}` : ''),
