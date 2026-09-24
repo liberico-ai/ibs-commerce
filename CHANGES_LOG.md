@@ -24,6 +24,22 @@
 
 ## 2026-09-24
 
+### 2026-09-24 | infra: thêm workflow build+push ảnh GHCR (deploy trước đó fail "manifest unknown")
+
+**What:** Deploy production fail ở bước "Verify images exist" (manifest unknown) — repo có workflow
+DEPLOY (kéo ảnh sẵn) nhưng KHÔNG có workflow BUILD → ảnh sha-<...> chưa từng được tạo trên GHCR.
+Thêm `build-images.yml`: mỗi push main (và chạy tay) build + push backend/frontend lên
+ghcr.io/liberico-ai/ibs-commerce-{backend,frontend} với tag `sha-<7 ký tự>` (khớp input của deploy)
++ `latest`. Frontend build-arg NEXT_PUBLIC_API_URL='' (relative /api qua Nginx, khớp docker-compose).
+
+**Files:** .github/workflows/build-images.yml (mới)
+
+**Verify:** chờ Actions "Build & Push Images" xanh sau khi push → deploy bằng image_tag = sha của commit đó.
+
+**Rollback:** `git rm .github/workflows/build-images.yml`
+
+---
+
 ### 2026-09-24 | fix: grn.received gửi kèm profile + grade (ERP phân biệt dòng cùng tên)
 
 **What:** ibshi1-f4 bắt: grn.received không mang quy cách → ERP không phân biệt 2 dòng CÙNG TÊN khác
