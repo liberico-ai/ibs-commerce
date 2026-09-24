@@ -251,6 +251,8 @@ const receiveMaterial = async (req, res, next) => {
         lines: lineItems.map((l) => ({
           itemCode: l.itemCode,
           itemName: l.itemName || l.itemCode,
+          profile: l.profile || null,
+          grade: l.grade || null,
           quantity: Number(l.receivedQty) || 0,
           uom: l.uom || 'kg',
         })),

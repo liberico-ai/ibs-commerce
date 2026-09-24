@@ -22,6 +22,30 @@
 
 ---
 
+## 2026-09-24
+
+### 2026-09-24 | fix: grn.received gửi kèm profile + grade (ERP phân biệt dòng cùng tên)
+
+**What:** ibshi1-f4 bắt: grn.received không mang quy cách → ERP không phân biệt 2 dòng CÙNG TÊN khác
+quy cách (PO-260923-001 có 2 dòng "Tôn tấm cắt bước-stack" PL8 vs PL10) → 1.290 m² tôn nghiệm thu
+ĐẠT nhưng Kho không nhập được. Thêm profile (actualProfile) + grade (actualGrade) vào từng dòng
+grn.received (tuỳ chọn, thiếu vẫn chạy). Đã gửi lại grn.received kèm profile cho 4 dòng
+PO-260923-001 → ERP ghép đủ cả 2 dòng tôn.
+
+**Files:**
+  - backend/src/controllers/arrivalsController.js — grn.received (updateArrival): thêm profile/grade
+  - backend/src/controllers/poController.js — grn.received (receiveMaterial): thêm profile/grade
+
+**Verify:** `node --check` OK. Re-send grn.received PO-260923-001 (4 dòng kèm profile) → ERP OK cả 4.
+
+**Rollback:** `git checkout -- backend/src/controllers/arrivalsController.js backend/src/controllers/poController.js`
+
+**Flag (không gấp):** nút "Mời QC" đang ở CẤP DÒNG nhưng thực chất mời cho CẢ ĐƠN (ERP lập 1 biên
+bản/lô) → bấm nhiều dòng thấy ngày trên nhiều dòng, tưởng nhiều lời mời. Nên chuyển nút lên cấp
+đơn hàng hoặc ghi rõ "mời nghiệm thu cả đơn". Task riêng.
+
+---
+
 ## 2026-09-21
 
 ### 2026-09-23 | fix: gắn prDetailId cho PO từ BID + màn Hàng về hiện mã/tên/dự án + lọc dự án

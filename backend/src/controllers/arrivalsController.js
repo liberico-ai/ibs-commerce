@@ -200,6 +200,10 @@ async function updateArrival(req, res, next) {
                 {
                   itemCode: cd.prDetail?.itemCode || null,
                   itemName: cd.prDetail?.itemName || cd.notes || null,
+                  // Quy cách + mác: ERP cần để phân biệt 2 dòng CÙNG TÊN khác quy cách (vd 2 dòng
+                  // tôn PL8 vs PL10) — thiếu thì ERP không ghép được dòng nào để nhập kho.
+                  profile: cd.actualProfile || cd.prDetail?.profile || null,
+                  grade: cd.actualGrade || cd.prDetail?.grade || null,
                   quantity: Number(cd.deliveredQty) || 0,
                   uom: cd.prDetail?.uom || null,
                 },
