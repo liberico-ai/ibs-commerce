@@ -177,7 +177,7 @@ export default function ThanhToanPage() {
   const paidCount = filtered.filter((s) => s.status === 'PAID').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
@@ -188,15 +188,15 @@ export default function ThanhToanPage() {
             "xem hợp đồng" trên dòng vật tư chỉ mở được danh sách chung. Nay nhận
             `?contractNo=` và tự lọc về đúng hợp đồng đó. */}
         {loHopDong && (
-          <div className="flex items-center gap-3 rounded-lg border border-[#1B365D]/25 bg-[#1B365D]/5 px-4 py-2.5">
-            <span className="material-symbols-outlined text-[18px] text-[#1B365D]">filter_alt</span>
+          <div className="flex items-center gap-3 rounded-lg border border-[#0a2540]/25 bg-[#0a2540]/5 px-4 py-2.5">
+            <span className="material-symbols-outlined text-[18px] text-[#0a2540]">filter_alt</span>
             <div className="flex-1 text-body">
               Đang lọc theo hợp đồng <b className="font-mono">{loHopDong}</b>
               <span className="text-slate-500"> — đến từ màn Theo dõi mua hàng</span>
             </div>
             <button
               onClick={() => setLoHopDong('')}
-              className="text-caption text-[#1B365D] underline hover:opacity-70"
+              className="text-caption text-[#0a2540] underline hover:opacity-70"
             >
               Bỏ lọc, xem tất cả
             </button>
@@ -204,7 +204,7 @@ export default function ThanhToanPage() {
         )}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Kế Hoạch Thanh Toán</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Kế Hoạch Thanh Toán</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Lịch thanh toán theo tháng · Phương thức T/T, LC, DP · Quản lý L/C deadline
             </p>
@@ -237,7 +237,7 @@ export default function ThanhToanPage() {
               v: schedules.length,
               sub: `${paidCount} đã thanh toán`,
               i: 'payments',
-              c: '#1B365D',
+              c: '#0a2540',
             },
             {
               l: 'Tổng giá trị (USD)',
@@ -271,7 +271,7 @@ export default function ThanhToanPage() {
               </span>
               <div>
                 <div className="text-[10px] font-black uppercase text-slate-400">{k.l}</div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">{k.v}</div>
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">{k.v}</div>
                 <div className="text-[10px] text-slate-400">{k.sub}</div>
               </div>
             </div>
@@ -281,14 +281,14 @@ export default function ThanhToanPage() {
         {/* Month buckets summary */}
         {summary.length > 0 && (
           <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <h3 className="text-xs font-black text-[#1B365D] mb-2">Tổng quan theo tháng</h3>
+            <h3 className="text-xs font-black text-[#0a2540] mb-2">Tổng quan theo tháng</h3>
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={() => setFilterMonth('all')}
                 className={`px-3 py-1.5 rounded-lg border transition-all ${
                   filterMonth === 'all'
-                    ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                    : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
+                    ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                    : 'bg-slate-50 border-slate-200 hover:border-[#0a2540]'
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase">Tất cả</div>
@@ -300,8 +300,8 @@ export default function ThanhToanPage() {
                   onClick={() => setFilterMonth(s.month)}
                   className={`px-3 py-1.5 rounded-lg border transition-all ${
                     filterMonth === s.month
-                      ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                      : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
+                      ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                      : 'bg-slate-50 border-slate-200 hover:border-[#0a2540]'
                   }`}
                 >
                   <div className="text-[10px] font-bold uppercase">{s.month}</div>
@@ -372,7 +372,7 @@ export default function ThanhToanPage() {
         {/* Table — y format Excel "Kế hoạch thanh toán" */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[10px]">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="px-2 py-2 text-center text-[9px] font-black uppercase">STT</th>
                 <th className="px-2 py-2 text-left text-[9px] font-black uppercase">SUPPLIER</th>
@@ -425,7 +425,7 @@ export default function ThanhToanPage() {
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
                     <td className="px-2 py-1.5 text-center font-mono text-slate-400">{idx + 1}</td>
-                    <td className="px-2 py-1.5 font-bold text-[#1B365D]">{s.supplier}</td>
+                    <td className="px-2 py-1.5 font-bold text-[#0a2540]">{s.supplier}</td>
                     <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600">
                       {s.saleContract || '—'}
                     </td>
@@ -486,7 +486,7 @@ export default function ThanhToanPage() {
       {showUpload && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
-            <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between">
+            <div className="bg-[#0a2540] px-6 py-4 flex items-center justify-between">
               <div>
                 <div className="text-white font-black text-sm">Upload Kế Hoạch Thanh Toán</div>
                 <div className="text-blue-200 text-[10px]">
@@ -515,7 +515,7 @@ export default function ThanhToanPage() {
               </select>
               <div
                 onClick={() => fileRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-[#1B365D]"
+                className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-[#0a2540]"
               >
                 <input
                   ref={fileRef}
@@ -544,7 +544,7 @@ export default function ThanhToanPage() {
                 <button
                   onClick={handleUpload}
                   disabled={!uploadFile || isUploading}
-                  className="flex-1 px-4 py-2 text-xs font-bold rounded-lg text-white bg-[#1B365D] disabled:bg-slate-300"
+                  className="flex-1 px-4 py-2 text-xs font-bold rounded-lg text-white bg-[#0a2540] disabled:bg-slate-300"
                 >
                   {isUploading ? 'Đang xử lý...' : 'Upload'}
                 </button>

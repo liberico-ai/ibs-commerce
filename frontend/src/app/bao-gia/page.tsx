@@ -131,7 +131,7 @@ function BaoGiaContent() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 

@@ -37,7 +37,7 @@ export default function LoginPage() {
       <Toaster />
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="text-center px-6">
-          <div className="font-['Manrope'] font-extrabold text-[#1B365D] dark:text-blue-200 text-3xl mb-2">
+          <div className="font-['Manrope'] font-extrabold text-[#0a2540] dark:text-blue-200 text-3xl mb-2">
             IBS Heavy Industry
           </div>
           <div className="text-sm text-slate-500 font-bold tracking-widest uppercase">
@@ -45,7 +45,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="mt-8 bg-white dark:bg-slate-800 py-8 px-4 shadow-2xl sm:rounded-2xl sm:px-10 border-t-4 border-[#1B365D]">
+        <div className="mt-8 bg-white dark:bg-slate-800 py-8 px-4 shadow-2xl sm:rounded-2xl sm:px-10 border-t-4 border-[#0a2540]">
           <form className="space-y-6" onSubmit={handleLogin}>
             <div>
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-300">
@@ -58,7 +58,7 @@ export default function LoginPage() {
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="vidu: hungth"
                   required
-                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#1B365D] focus:border-[#1B365D]"
+                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#0a2540] focus:border-[#0a2540]"
                 />
               </div>
             </div>
@@ -74,7 +74,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#1B365D] focus:border-[#1B365D]"
+                  className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#0a2540] focus:border-[#0a2540]"
                 />
               </div>
             </div>
@@ -85,7 +85,7 @@ export default function LoginPage() {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 text-[#1B365D] focus:ring-[#1B365D] border-slate-300 rounded"
+                  className="h-4 w-4 text-[#0a2540] focus:ring-[#0a2540] border-slate-300 rounded"
                 />
                 <label
                   htmlFor="remember-me"
@@ -95,7 +95,7 @@ export default function LoginPage() {
                 </label>
               </div>
               <div className="text-sm">
-                <a href="#" className="font-bold text-[#1B365D] hover:underline">
+                <a href="#" className="font-bold text-[#0a2540] hover:underline">
                   Quên mật khẩu?
                 </a>
               </div>
@@ -105,7 +105,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-[#1B365D] hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1B365D] transition-colors"
+                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-[#0a2540] hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0a2540] transition-colors"
               >
                 {loading ? 'Đang xác thực...' : 'Đăng Nhập Hệ Thống'}
               </button>

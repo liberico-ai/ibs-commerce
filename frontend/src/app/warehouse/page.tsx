@@ -233,7 +233,7 @@ export default function WarehousePage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       {confirmDialog}
       {actionDlg && (
@@ -253,15 +253,15 @@ export default function WarehousePage() {
             "xem hợp đồng" trên dòng vật tư chỉ mở được danh sách chung. Nay nhận
             `?contractNo=` và tự lọc về đúng hợp đồng đó. */}
         {loHopDong && (
-          <div className="flex items-center gap-3 rounded-lg border border-[#1B365D]/25 bg-[#1B365D]/5 px-4 py-2.5">
-            <span className="material-symbols-outlined text-[18px] text-[#1B365D]">filter_alt</span>
+          <div className="flex items-center gap-3 rounded-lg border border-[#0a2540]/25 bg-[#0a2540]/5 px-4 py-2.5">
+            <span className="material-symbols-outlined text-[18px] text-[#0a2540]">filter_alt</span>
             <div className="flex-1 text-body">
               Đang lọc theo hợp đồng <b className="font-mono">{loHopDong}</b>
               <span className="text-slate-500"> — đến từ màn Theo dõi mua hàng</span>
             </div>
             <button
               onClick={() => setLoHopDong('')}
-              className="text-caption text-[#1B365D] underline hover:opacity-70"
+              className="text-caption text-[#0a2540] underline hover:opacity-70"
             >
               Bỏ lọc, xem tất cả
             </button>
@@ -270,7 +270,7 @@ export default function WarehousePage() {
         {/* Header */}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Tồn Kho — Hàng Về & QC</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Tồn Kho — Hàng Về & QC</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Track milestone: hàng về → mời QC → kết quả → bàn giao sản xuất
             </p>
@@ -280,7 +280,7 @@ export default function WarehousePage() {
             placeholder="Tìm HĐ, vendor, mã vật tư..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#1B365D]"
+            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#0a2540]"
           />
         </div>
 
@@ -292,7 +292,7 @@ export default function WarehousePage() {
               value: stats?.totalArrivals || 0,
               sub: `${fmtWeight(stats?.totalWeight || 0)}`,
               icon: 'local_shipping',
-              color: '#1B365D',
+              color: '#0a2540',
             },
             {
               label: 'QC Đạt',
@@ -338,7 +338,7 @@ export default function WarehousePage() {
                 <div className="text-[9px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">
                   {k.value}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
@@ -360,8 +360,8 @@ export default function WarehousePage() {
                   onClick={() => setFilterQC(s)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                     filterQC === s
-                      ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
+                      ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#0a2540]'
                   }`}
                 >
                   {s === 'all' ? 'Tất cả' : cfg?.label || s}{' '}
@@ -430,7 +430,7 @@ export default function WarehousePage() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="w-8 px-2 py-2"></th>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
@@ -498,7 +498,7 @@ export default function WarehousePage() {
                         </span>
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-mono font-bold text-[#1B365D]">
+                        <div className="font-mono font-bold text-[#0a2540]">
                           {a.contractNo || '—'}
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5">
@@ -506,7 +506,7 @@ export default function WarehousePage() {
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-mono text-[10px] text-[#1B365D] font-bold">
+                        <div className="font-mono text-[10px] text-[#0a2540] font-bold">
                           {a.item.itemCode || '—'}
                         </div>
                         <div className="text-[10px] text-slate-500 truncate max-w-[200px]">
@@ -603,7 +603,7 @@ export default function WarehousePage() {
                             {a.project && (
                               <div className="text-[10px] text-slate-500">
                                 <span className="font-bold">Dự án:</span>{' '}
-                                <span className="text-[#1B365D] font-bold">
+                                <span className="text-[#0a2540] font-bold">
                                   {a.project.code}
                                 </span>{' '}
                                 — {a.project.name}
@@ -658,7 +658,7 @@ export default function WarehousePage() {
                                   <tbody>
                                     {a.inspections.map((insp) => (
                                       <tr key={insp.id} className="border-t border-slate-100">
-                                        <td className="px-2 py-1 font-mono text-[#1B365D]">
+                                        <td className="px-2 py-1 font-mono text-[#0a2540]">
                                           {insp.reportNo || '—'}
                                         </td>
                                         <td className="px-2 py-1 text-slate-500">
@@ -704,7 +704,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, reportNo: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px] focus:outline-none focus:border-[#1B365D]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[10px] focus:outline-none focus:border-[#0a2540]"
                                   />
                                   <input
                                     type="date"
@@ -790,7 +790,7 @@ export default function WarehousePage() {
                                   </button>
                                   <button
                                     onClick={() => submitInspection(a.id)}
-                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[10px] font-bold"
+                                    className="px-3 py-1 bg-[#0a2540] text-white rounded text-[10px] font-bold"
                                   >
                                     Lưu QC
                                   </button>

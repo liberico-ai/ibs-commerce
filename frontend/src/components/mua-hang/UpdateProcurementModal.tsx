@@ -74,7 +74,7 @@ export function UpdateProcurementModal({
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="bg-[#0a2540] px-6 py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-white text-[24px]">sync_alt</span>
             <div>
@@ -94,7 +94,7 @@ export function UpdateProcurementModal({
           {/* Step 1: Project */}
           <div>
             <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
-              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
+              <span className="w-4 h-4 bg-[#0a2540] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
                 1
               </span>
               Chọn dự án cần cập nhật <span className="text-red-500">*</span>
@@ -106,14 +106,14 @@ export function UpdateProcurementModal({
                   onClick={() => setSelectedProject(p)}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border-2 text-left transition-all ${
                     selectedProject?.id === p.id
-                      ? 'border-[#1B365D] bg-[#1B365D]/5'
-                      : 'border-slate-200 hover:border-[#1B365D]/40'
+                      ? 'border-[#0a2540] bg-[#0a2540]/5'
+                      : 'border-slate-200 hover:border-[#0a2540]/40'
                   }`}
                 >
                   <div
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
                       selectedProject?.id === p.id
-                        ? 'border-[#1B365D] bg-[#1B365D]'
+                        ? 'border-[#0a2540] bg-[#0a2540]'
                         : 'border-slate-300'
                     }`}
                   >
@@ -124,7 +124,7 @@ export function UpdateProcurementModal({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black text-[#1B365D]">{p.code}</div>
+                    <div className="text-[10px] font-black text-[#0a2540]">{p.code}</div>
                     <div className="text-[10px] text-slate-500 truncate">{p.name}</div>
                   </div>
                 </button>
@@ -137,7 +137,7 @@ export function UpdateProcurementModal({
             <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
               <span
                 className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
-                  selectedProject ? 'bg-[#1B365D] text-white' : 'bg-slate-300 text-slate-500'
+                  selectedProject ? 'bg-[#0a2540] text-white' : 'bg-slate-300 text-slate-500'
                 }`}
               >
                 2
@@ -159,8 +159,8 @@ export function UpdateProcurementModal({
                 !selectedProject
                   ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-50'
                   : isDrag
-                    ? 'border-[#1B365D] bg-[#1B365D]/5 cursor-copy'
-                    : 'border-slate-300 hover:border-[#1B365D]/60 cursor-pointer'
+                    ? 'border-[#0a2540] bg-[#0a2540]/5 cursor-copy'
+                    : 'border-slate-300 hover:border-[#0a2540]/60 cursor-pointer'
               }`}
             >
               <input
@@ -216,7 +216,7 @@ export function UpdateProcurementModal({
                 type="checkbox"
                 checked={createMissing}
                 onChange={(e) => setCreateMissing(e.target.checked)}
-                className="w-4 h-4 accent-[#1B365D]"
+                className="w-4 h-4 accent-[#0a2540]"
               />
               <span className="text-[11px] font-bold text-slate-700">
                 Tự động tạo mã vật tư mới nếu chưa có trong hệ thống
@@ -252,10 +252,10 @@ export function UpdateProcurementModal({
               <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-600 pl-7">
                 <div>
                   📋 Tổng dòng parse:{' '}
-                  <strong className="text-[#1B365D]">{result.stats.totalParsed}</strong>
+                  <strong className="text-[#0a2540]">{result.stats.totalParsed}</strong>
                 </div>
                 <div>
-                  ✏️ Đã cập nhật: <strong className="text-[#1B365D]">{result.stats.updated}</strong>
+                  ✏️ Đã cập nhật: <strong className="text-[#0a2540]">{result.stats.updated}</strong>
                 </div>
                 <div>
                   🆕 Tạo mới: <strong className="text-emerald-700">{result.stats.created}</strong>
@@ -318,7 +318,7 @@ export function UpdateProcurementModal({
             disabled={!canSubmit}
             className={`flex-1 px-4 py-2 text-xs font-bold rounded-lg text-white transition-all ${
               canSubmit
-                ? 'bg-[#1B365D] hover:bg-[#2a5298] shadow'
+                ? 'bg-[#0a2540] hover:bg-[#2a5298] shadow'
                 : 'bg-slate-300 cursor-not-allowed'
             }`}
           >

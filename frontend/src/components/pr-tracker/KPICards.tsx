@@ -70,7 +70,7 @@ export function KPICards({ prs }: KPICardsProps) {
         label="Tổng Mã Vật Tư"
         value={String(k.total)}
         unit="Mã"
-        borderColor="#1B365D"
+        borderColor="#0a2540"
         sub={
           <span className="text-slate-400 flex items-center gap-1">
             <span className="material-symbols-outlined text-xs">layers</span>

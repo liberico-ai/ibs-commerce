@@ -25,7 +25,7 @@ export function BidListSidebar({
   return (
     <div className="w-72 border-r border-slate-200 bg-white overflow-y-auto shrink-0">
       <div className="px-4 py-3 border-b border-slate-200 sticky top-0 bg-white z-10">
-        <h2 className="text-sm font-black text-[#1B365D]">{title}</h2>
+        <h2 className="text-sm font-black text-[#0a2540]">{title}</h2>
         <p className="text-[10px] text-slate-400">{subtitleText}</p>
       </div>
       {isLoading && (
@@ -41,10 +41,10 @@ export function BidListSidebar({
             key={b.id}
             onClick={() => onSelect(b.id)}
             className={`w-full text-left px-4 py-2.5 border-b border-slate-100 transition-colors ${
-              isActive ? 'bg-[#1B365D]/10 border-l-4 border-l-[#1B365D]' : 'hover:bg-slate-50'
+              isActive ? 'bg-[#0a2540]/10 border-l-4 border-l-[#0a2540]' : 'hover:bg-slate-50'
             }`}
           >
-            <div className="text-[11px] font-bold text-[#1B365D] truncate">{b.bidCode}</div>
+            <div className="text-[11px] font-bold text-[#0a2540] truncate">{b.bidCode}</div>
             <div className="text-[9px] text-slate-500 truncate">{b.subject}</div>
             <div className="flex items-center gap-1 mt-1 flex-wrap">
               <span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">

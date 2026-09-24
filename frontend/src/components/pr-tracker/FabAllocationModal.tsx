@@ -140,7 +140,7 @@ export function FabAllocationModal({
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* ── Header ─────────────────────────────────────── */}
-        <div className="bg-[#1B365D] px-6 py-4 flex items-start justify-between shrink-0">
+        <div className="bg-[#0a2540] px-6 py-4 flex items-start justify-between shrink-0">
           <div>
             <div className="text-white font-black text-sm">Phân Bổ Hạng Mục Gia Công</div>
             <div className="text-blue-200 text-[11px] mt-0.5 font-mono">{item.itemCode}</div>
@@ -168,7 +168,7 @@ export function FabAllocationModal({
             </div>
             <div>
               <span className="text-slate-400">SL yêu cầu mua: </span>
-              <span className="font-bold text-[#1B365D]">
+              <span className="font-bold text-[#0a2540]">
                 {reqQty.toLocaleString('vi-VN', { maximumFractionDigits: 3 })}
               </span>
             </div>
@@ -242,7 +242,7 @@ export function FabAllocationModal({
                     >
                       <td className="py-2.5 pr-4">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#1B365D]/10 text-[#1B365D] text-[9px] font-black shrink-0">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0a2540]/10 text-[#0a2540] text-[9px] font-black shrink-0">
                             {idx + 1}
                           </span>
                           <div>
@@ -259,9 +259,9 @@ export function FabAllocationModal({
                           value={alloc.qty}
                           onChange={(e) => handleQtyChange(idx, e.target.value)}
                           placeholder="0.000"
-                          className={`w-28 text-right px-2 py-1.5 rounded-lg border text-[12px] font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 ${
+                          className={`w-28 text-right px-2 py-1.5 rounded-lg border text-[12px] font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-[#0a2540]/30 ${
                             hasVal
-                              ? 'border-[#1B365D]/40 bg-[#1B365D]/5 text-[#1B365D] font-bold'
+                              ? 'border-[#0a2540]/40 bg-[#0a2540]/5 text-[#0a2540] font-bold'
                               : 'border-slate-200 bg-white text-slate-600'
                           }`}
                         />
@@ -274,7 +274,7 @@ export function FabAllocationModal({
                           value={alloc.weight}
                           onChange={(e) => handleWeightChange(idx, e.target.value)}
                           placeholder="0.000"
-                          className="w-24 text-right px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-[12px] font-mono focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 transition-colors"
+                          className="w-24 text-right px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-[12px] font-mono focus:outline-none focus:ring-2 focus:ring-[#0a2540]/30 transition-colors"
                         />
                       </td>
                     </tr>
@@ -287,7 +287,7 @@ export function FabAllocationModal({
                   <td className="pt-3 text-[11px] font-black text-slate-600">TỔNG CỘNG</td>
                   <td className="pt-3 text-right pr-2">
                     <span
-                      className={`text-[13px] font-black font-mono ${isOver ? 'text-red-600' : pctAllocated >= 100 ? 'text-emerald-600' : 'text-[#1B365D]'}`}
+                      className={`text-[13px] font-black font-mono ${isOver ? 'text-red-600' : pctAllocated >= 100 ? 'text-emerald-600' : 'text-[#0a2540]'}`}
                     >
                       {totalQty.toFixed(3)}
                     </span>
@@ -347,7 +347,7 @@ export function FabAllocationModal({
             className={`flex items-center gap-2 px-5 py-2 text-xs font-black rounded-lg text-white transition-all ${
               isSaving || fabCategories.length === 0 || isOver
                 ? 'bg-slate-300 cursor-not-allowed'
-                : 'bg-[#1B365D] hover:bg-[#2a5298] shadow-md hover:shadow-lg'
+                : 'bg-[#0a2540] hover:bg-[#2a5298] shadow-md hover:shadow-lg'
             }`}
           >
             {isSaving ? (

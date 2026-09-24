@@ -188,7 +188,7 @@ const fmt = (v: number, dec = 2) =>
 
 const TD = 'border border-slate-300 text-right text-[9px] px-1 py-0.5 whitespace-nowrap';
 const TH =
-  'border border-slate-400 text-center text-[8.5px] font-black px-1 py-1 bg-[#1B365D] text-white whitespace-nowrap';
+  'border border-slate-400 text-center text-[8.5px] font-black px-1 py-1 bg-[#0a2540] text-white whitespace-nowrap';
 const TH2 =
   'border border-slate-400 text-center text-[8px] font-bold px-1 py-0.5 bg-[#2a5298] text-white whitespace-nowrap';
 const TH_FAB =
@@ -223,7 +223,7 @@ const pin = (k: keyof typeof STICKY_W) => ({
   maxWidth: STICKY_W[k],
 });
 const GROUP_ROW =
-  'bg-[#dbeafe] border border-slate-400 text-[9px] font-black text-[#1B365D] px-2 py-1.5';
+  'bg-[#dbeafe] border border-slate-400 text-[9px] font-black text-[#0a2540] px-2 py-1.5';
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 
@@ -293,7 +293,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
             {groups.length} nhóm
           </div>
           <div
-            className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#1B365D]/10 text-[#1B365D]"
+            className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#0a2540]/10 text-[#0a2540]"
             title={duAnDangHien.map(([m, n]) => `${m}: ${n} mã`).join('\n')}
           >
             {duAnDangHien.length} dự án
@@ -315,8 +315,8 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
             onClick={() => setShowAllRevs((v) => !v)}
             className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-bold border transition-all ${
               showAllRevs
-                ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
+                ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                : 'bg-white border-slate-300 text-slate-600 hover:border-[#0a2540]'
             }`}
           >
             <span className="material-symbols-outlined text-[13px]">layers</span>
@@ -325,7 +325,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
 
           <Link
             href="/hang-muc-che-tao"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-caption text-slate-600 hover:border-[#1B365D] hover:text-[#1B365D] transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-caption text-slate-600 hover:border-[#0a2540] hover:text-[#0a2540] transition-colors"
             title="Khai hạng mục chế tạo và phân bổ vật tư theo hạng mục"
           >
             <span className="material-symbols-outlined text-[15px]">category</span>
@@ -569,7 +569,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                         }`}
                       >
                         <td
-                          className={`${TD_STICKY} font-mono text-[8px] font-bold text-[#1B365D]`}
+                          className={`${TD_STICKY} font-mono text-[8px] font-bold text-[#0a2540]`}
                           style={pin('duAn')}
                           title={item.duAn}
                         >
@@ -591,14 +591,14 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                                 <Link
                                   href={`/kiem-tra-ton-kho?prId=${item.prId}`}
                                   title={`1b · Đối chiếu tồn kho cho phiếu ${item.prRef}`}
-                                  className="shrink-0 w-[13px] h-[13px] inline-flex items-center justify-center text-slate-400 hover:text-[#1B365D] transition-colors overflow-hidden"
+                                  className="shrink-0 w-[13px] h-[13px] inline-flex items-center justify-center text-slate-400 hover:text-[#0a2540] transition-colors overflow-hidden"
                                 >
                                   <span className="material-symbols-outlined text-[12px] leading-none">inventory_2</span>
                                 </Link>
                                 <Link
                                   href={`/lam-ro-ky-thuat?prId=${item.prId}`}
                                   title={`1c · Làm rõ kỹ thuật cho phiếu ${item.prRef}`}
-                                  className="shrink-0 w-[13px] h-[13px] inline-flex items-center justify-center text-slate-400 hover:text-[#1B365D] transition-colors overflow-hidden"
+                                  className="shrink-0 w-[13px] h-[13px] inline-flex items-center justify-center text-slate-400 hover:text-[#0a2540] transition-colors overflow-hidden"
                                 >
                                   <span className="material-symbols-outlined text-[12px] leading-none">engineering</span>
                                 </Link>
@@ -621,7 +621,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           }
                         >
                           {item.maKho ? (
-                            <div className="truncate text-[#1B365D]">
+                            <div className="truncate text-[#0a2540]">
                               {item.maKhoNguon === 'NOI_MAY_CHUA_DUYET' && (
                                 <span className="text-amber-600 font-bold">~</span>
                               )}
@@ -641,7 +641,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                         >
                           <div className="truncate">{item.profile}</div>
                         </td>
-                        <td className={`${TD_LEFT} w-28 font-bold text-[#1B365D]`}>{item.grade}</td>
+                        <td className={`${TD_LEFT} w-28 font-bold text-[#0a2540]`}>{item.grade}</td>
                         <td className="border border-slate-300 text-center text-[9px] px-1 py-0.5 w-14">
                           {item.unit}
                         </td>
@@ -666,7 +666,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                                 key={`${item.id}-rev${rev}-qty`}
                                 className={`${TD} w-16 ${
                                   r && r.qty !== 0
-                                    ? 'text-[#1B365D] font-semibold'
+                                    ? 'text-[#0a2540] font-semibold'
                                     : 'text-slate-300'
                                 }`}
                               >
@@ -676,7 +676,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                                 key={`${item.id}-rev${rev}-kg`}
                                 className={`${TD} w-20 ${
                                   r && r.weight !== 0
-                                    ? 'text-[#1B365D] font-semibold'
+                                    ? 'text-[#0a2540] font-semibold'
                                     : 'text-slate-300'
                                 }`}
                               >
@@ -713,10 +713,10 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
               })}
 
               {/* ══════ GRAND TOTAL ROW ══════ */}
-              <tr className="bg-[#1B365D] text-white">
+              <tr className="bg-[#0a2540] text-white">
                 <td
                   colSpan={6}
-                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#1B365D] text-[9px] font-black px-2 py-2"
+                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#0a2540] text-[9px] font-black px-2 py-2"
                 >
                   TỔNG CỘNG / GRAND TOTAL
                 </td>

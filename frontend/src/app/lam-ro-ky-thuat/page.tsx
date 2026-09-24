@@ -566,7 +566,7 @@ export default function LamRoKyThuatPage() {
     //   · cột dọc h-screen overflow-hidden; tiêu đề, thẻ đếm và thanh lọc nằm ngoài vùng cuộn
     //     nên luôn thấy (M-04). Trước đây cả trang cao 51.949px — 58 màn hình — cuộn xuống
     //     12% là thanh lọc và nút Tạo RFQ đã ra khỏi màn, muốn lọc lại phải cuộn ngược lên đầu.
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Sidebar />
       <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
       {/* Header + thẻ đếm + thanh lọc — đứng yên, không cuộn theo */}

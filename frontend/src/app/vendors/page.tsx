@@ -180,7 +180,7 @@ export default function VendorsPage() {
   const importCount = vendors.filter((v) => v.vendorType === 'IMPORT').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
@@ -188,7 +188,7 @@ export default function VendorsPage() {
         {/* Header */}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Nhà Cung Cấp</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Nhà Cung Cấp</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Vendor Master — Quản lý thông tin NCC, MST, liên hệ, lịch sử giao dịch
             </p>
@@ -199,11 +199,11 @@ export default function VendorsPage() {
               placeholder="Tìm tên, MST..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-56 focus:outline-none focus:border-[#1B365D]"
+              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-56 focus:outline-none focus:border-[#0a2540]"
             />
             <button
               onClick={handleSeed}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:border-[#1B365D] hover:text-[#1B365D] flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:border-[#0a2540] hover:text-[#0a2540] flex items-center gap-1.5"
               title="Auto-tạo NCC từ hợp đồng & báo giá đã import"
             >
               <span className="material-symbols-outlined text-[16px]">sync</span>
@@ -211,7 +211,7 @@ export default function VendorsPage() {
             </button>
             <button
               onClick={openCreate}
-              className="px-3 py-1.5 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-[#0a2540] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
               Thêm NCC
@@ -227,7 +227,7 @@ export default function VendorsPage() {
               value: vendors.length,
               sub: `${importCount} nhập khẩu · ${vendors.length - importCount} trong nước`,
               icon: 'domain',
-              color: '#1B365D',
+              color: '#0a2540',
             },
             {
               label: 'Đang hoạt động',
@@ -266,7 +266,7 @@ export default function VendorsPage() {
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">
                   {k.value}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
@@ -291,8 +291,8 @@ export default function VendorsPage() {
                 onClick={() => setFilterType(t.k)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                   filterType === t.k
-                    ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
+                    ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#0a2540]'
                 }`}
               >
                 {t.l}
@@ -326,7 +326,7 @@ export default function VendorsPage() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider w-10">
                   #
@@ -388,7 +388,7 @@ export default function VendorsPage() {
                 >
                   <td className="px-3 py-2 text-center text-slate-400 font-mono">{idx + 1}</td>
                   <td className="px-3 py-2">
-                    <div className="font-bold text-[#1B365D]">{v.name}</div>
+                    <div className="font-bold text-[#0a2540]">{v.name}</div>
                     {v.shortName && (
                       <div className="text-[9px] text-slate-400 mt-0.5">{v.shortName}</div>
                     )}
@@ -491,7 +491,7 @@ export default function VendorsPage() {
             className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-[#1B365D] text-white px-6 py-3 flex items-center justify-between">
+            <div className="sticky top-0 bg-[#0a2540] text-white px-6 py-3 flex items-center justify-between">
               <h2 className="text-sm font-black">
                 {editingId ? 'Chỉnh sửa NCC' : 'Thêm NCC mới'}
               </h2>
@@ -606,7 +606,7 @@ export default function VendorsPage() {
                     <select
                       value={form.vendorType || 'DOMESTIC'}
                       onChange={(e) => setForm({ ...form, vendorType: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D]"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540]"
                     >
                       <option value="DOMESTIC">Trong nước</option>
                       <option value="IMPORT">Nhập khẩu</option>
@@ -620,7 +620,7 @@ export default function VendorsPage() {
                     <select
                       value={form.status || 'ACTIVE'}
                       onChange={(e) => setForm({ ...form, status: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D]"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540]"
                     >
                       <option value="ACTIVE">Active</option>
                       <option value="INACTIVE">Inactive</option>
@@ -642,7 +642,7 @@ export default function VendorsPage() {
                           rating: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D]"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540]"
                     />
                   </div>
                   <div className="col-span-3">
@@ -660,7 +660,7 @@ export default function VendorsPage() {
                       value={form.notes || ''}
                       onChange={(e) => setForm({ ...form, notes: e.target.value })}
                       rows={3}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D]"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540]"
                     />
                   </div>
                 </div>
@@ -677,7 +677,7 @@ export default function VendorsPage() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-1.5 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
+                className="px-4 py-1.5 bg-[#0a2540] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
               >
                 {saving ? 'Đang lưu…' : editingId ? 'Cập nhật' : 'Tạo mới'}
               </button>
@@ -696,7 +696,7 @@ export default function VendorsPage() {
             className="bg-white w-full max-w-2xl h-full overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-[#1B365D] text-white px-6 py-3 flex items-center justify-between">
+            <div className="sticky top-0 bg-[#0a2540] text-white px-6 py-3 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-black">{detail.name}</h2>
                 {detail.shortName && (
@@ -754,7 +754,7 @@ export default function VendorsPage() {
                   <div className="text-[9px] font-black uppercase text-blue-600 tracking-wider">
                     Số HĐ
                   </div>
-                  <div className="text-xl font-black text-[#1B365D] mt-1">
+                  <div className="text-xl font-black text-[#0a2540] mt-1">
                     {detail.stats?.contractCount || 0}
                   </div>
                 </div>
@@ -762,7 +762,7 @@ export default function VendorsPage() {
                   <div className="text-[9px] font-black uppercase text-orange-600 tracking-wider">
                     Tổng giá trị
                   </div>
-                  <div className="text-xl font-black text-[#1B365D] mt-1">
+                  <div className="text-xl font-black text-[#0a2540] mt-1">
                     {fmtMoney(detail.stats?.totalValue || 0)}
                   </div>
                 </div>
@@ -793,7 +793,7 @@ export default function VendorsPage() {
                       <tbody>
                         {detail.contracts.map((c) => (
                           <tr key={c.id} className="border-t border-slate-200">
-                            <td className="px-2 py-1 font-mono font-bold text-[#1B365D]">
+                            <td className="px-2 py-1 font-mono font-bold text-[#0a2540]">
                               {c.contractNo || '—'}
                             </td>
                             <td className="px-2 py-1 text-slate-500">
@@ -827,7 +827,7 @@ export default function VendorsPage() {
                     setDetail(null);
                     openEdit(detail);
                   }}
-                  className="px-4 py-1.5 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340]"
+                  className="px-4 py-1.5 bg-[#0a2540] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340]"
                 >
                   Chỉnh sửa
                 </button>
@@ -858,7 +858,7 @@ function Field({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D]"
+        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540]"
       />
     </div>
   );

@@ -240,7 +240,7 @@ export default function KiemTraTonKhoPage() {
     //   · cột dọc h-screen overflow-hidden, đầu trang shrink-0, CHỈ vùng nội dung cuộn (M-05).
     //     Trước đây cả trang dài 23.349px nên cuộn tới dòng cần nhập là mất tiêu đề bảng,
     //     mất thẻ tổng kết và mất luôn nút Lưu phân bổ tồn (M-03).
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Sidebar />
       <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
       {/* Header — đứng yên, không cuộn theo */}

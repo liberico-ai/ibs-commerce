@@ -111,21 +111,21 @@ function GroupHeader({
 
   return (
     <tr className="cursor-pointer hover:bg-[#c9dcf8] select-none bg-[#dbeafe]" onClick={onToggle}>
-      <td colSpan={totalCols} className="border border-slate-400 px-0 py-0 text-[#1B365D]">
+      <td colSpan={totalCols} className="border border-slate-400 px-0 py-0 text-[#0a2540]">
         <div className="flex items-center gap-3 px-3 py-1.5">
           <div
-            className={`w-5 h-5 rounded flex items-center justify-center text-white text-[9px] font-black flex-shrink-0 ${GROUP_COLORS[group.code] || 'bg-[#1B365D]'}`}
+            className={`w-5 h-5 rounded flex items-center justify-center text-white text-[9px] font-black flex-shrink-0 ${GROUP_COLORS[group.code] || 'bg-[#0a2540]'}`}
           >
             {group.letter}
           </div>
           <div className="flex items-baseline gap-2 flex-1">
-            <span className="font-black text-[10px] text-[#1B365D] uppercase tracking-wide">
+            <span className="font-black text-[10px] text-[#0a2540] uppercase tracking-wide">
               {group.code}
             </span>
-            <span className="text-[9.5px] font-black text-[#1B365D]">— {group.name}</span>
-            <span className="text-[9px] text-[#1B365D]/60">/ {group.nameEn}</span>
+            <span className="text-[9.5px] font-black text-[#0a2540]">— {group.name}</span>
+            <span className="text-[9px] text-[#0a2540]/60">/ {group.nameEn}</span>
           </div>
-          <div className="flex items-center gap-3 text-[9px] text-[#1B365D]">
+          <div className="flex items-center gap-3 text-[9px] text-[#0a2540]">
             <span>
               <strong>{items.length}</strong> mã
             </span>
@@ -167,7 +167,7 @@ function GroupHeader({
               </span>
             )}
           </div>
-          <span className="material-symbols-outlined text-[#1B365D]/60 text-[15px]">
+          <span className="material-symbols-outlined text-[#0a2540]/60 text-[15px]">
             {isExpanded ? 'expand_less' : 'expand_more'}
           </span>
         </div>
@@ -224,7 +224,7 @@ function ItemRow({
         {/* 2. Item/STT — cap width */}
         <td className={`${CELL_TEXT} min-w-[80px] max-w-[130px]`}>
           <div
-            className="font-mono text-[9.5px] font-bold text-[#1B365D] leading-tight truncate"
+            className="font-mono text-[9.5px] font-bold text-[#0a2540] leading-tight truncate"
             title={pr.itemCode}
           >
             {pr.itemCode}
@@ -255,7 +255,7 @@ function ItemRow({
         </td>
 
         {/* 5. Grade/Mác vật liệu */}
-        <td className={`${CELL_CENTER} font-mono font-bold text-[#1B365D] whitespace-nowrap`}>
+        <td className={`${CELL_CENTER} font-mono font-bold text-[#0a2540] whitespace-nowrap`}>
           {pr.grade || '—'}
         </td>
 
@@ -445,12 +445,12 @@ export function PRTable({
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden h-full flex flex-col">
         {/* Toolbar */}
         <div className="flex items-center gap-3 px-4 py-2 border-b border-slate-200 bg-slate-50 shrink-0">
-          <span className="text-sm font-bold text-[#1B365D]">Bảng Theo Dõi Vật Tư</span>
+          <span className="text-sm font-bold text-[#0a2540]">Bảng Theo Dõi Vật Tư</span>
           <span className="text-xs text-slate-400">{filtered.length} mã vật tư</span>
           <div className="ml-auto flex items-center gap-2">
             <button
               onClick={() => setViewMode(viewMode === 'group' ? 'flat' : 'group')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${viewMode === 'group' ? 'bg-[#1B365D] text-white' : 'bg-white text-slate-600 border border-slate-300'}`}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${viewMode === 'group' ? 'bg-[#0a2540] text-white' : 'bg-white text-slate-600 border border-slate-300'}`}
             >
               {viewMode === 'group' ? 'Phân nhóm' : 'Danh sách'}
             </button>
@@ -481,13 +481,13 @@ export function PRTable({
                 {/* Cột định danh (7 cột) — bilingual Eng/Vi */}
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black sticky left-0 z-20 w-8"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black sticky left-0 z-20 w-8"
                 >
                   #
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black min-w-[80px]"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black min-w-[80px]"
                 >
                   Item/
                   <br />
@@ -495,7 +495,7 @@ export function PRTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black min-w-[130px]"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black min-w-[130px]"
                 >
                   Description/
                   <br />
@@ -503,7 +503,7 @@ export function PRTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black min-w-[90px]"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black min-w-[90px]"
                 >
                   Profile/
                   <br />
@@ -511,7 +511,7 @@ export function PRTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black"
                 >
                   Grade/
                   <br />
@@ -519,7 +519,7 @@ export function PRTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black"
                 >
                   Unit/
                   <br />
@@ -527,7 +527,7 @@ export function PRTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black"
                 >
                   U.Weight/
                   <br />
@@ -579,7 +579,7 @@ export function PRTable({
                 {/* Stock / Tồn kho */}
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black"
                 >
                   Stock/
                   <br />
@@ -589,7 +589,7 @@ export function PRTable({
                 {/* Remarks / Ghi chú */}
                 <th
                   rowSpan={2}
-                  className="px-1 py-1 text-center bg-[#1B365D] text-white border border-slate-400 text-[8.5px] font-black min-w-[80px]"
+                  className="px-1 py-1 text-center bg-[#0a2540] text-white border border-slate-400 text-[8.5px] font-black min-w-[80px]"
                 >
                   Remarks/
                   <br />
@@ -817,7 +817,7 @@ export function PRTable({
                   ))}
 
               {/* GRAND TOTAL */}
-              <tr className="bg-[#1B365D] text-white font-bold text-[11px] border-t-2 border-[#1B365D]">
+              <tr className="bg-[#0a2540] text-white font-bold text-[11px] border-t-2 border-[#0a2540]">
                 <td
                   colSpan={7}
                   className="px-3 py-2.5 text-right uppercase tracking-wide text-blue-200"

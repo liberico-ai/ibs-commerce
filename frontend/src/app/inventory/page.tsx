@@ -68,7 +68,7 @@ export default function InventoryPage() {
   const totalWeight = catalog.reduce((s, c) => s + (c.unitWeight || 0), 0);
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
@@ -76,7 +76,7 @@ export default function InventoryPage() {
         {/* Header */}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Danh Mục Vật Tư</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Danh Mục Vật Tư</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Master catalog vật tư — tra cứu mã, profile, mác, đơn trọng (read-only).
               Tồn kho real-time được quản lý ở ERP riêng.
@@ -87,7 +87,7 @@ export default function InventoryPage() {
             placeholder="Tìm mã, tên, profile, mác..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#1B365D]"
+            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#0a2540]"
           />
         </div>
 
@@ -99,7 +99,7 @@ export default function InventoryPage() {
               value: catalog.length,
               sub: 'Trong catalog',
               icon: 'inventory',
-              color: '#1B365D',
+              color: '#0a2540',
             },
             {
               label: 'Số nhóm',
@@ -138,7 +138,7 @@ export default function InventoryPage() {
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">
                   {k.value}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
@@ -153,8 +153,8 @@ export default function InventoryPage() {
             onClick={() => setGroupFilter('all')}
             className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
               groupFilter === 'all'
-                ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
+                ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-[#0a2540]'
             }`}
           >
             Tất cả ({catalog.length})
@@ -167,8 +167,8 @@ export default function InventoryPage() {
                 onClick={() => setGroupFilter(g)}
                 className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
                   groupFilter === g
-                    ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
+                    ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#0a2540]'
                 }`}
               >
                 {g} ({count})
@@ -180,7 +180,7 @@ export default function InventoryPage() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider w-10">
                   #
@@ -238,12 +238,12 @@ export default function InventoryPage() {
                   className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                 >
                   <td className="px-3 py-2 text-center text-slate-400 font-mono">{idx + 1}</td>
-                  <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">{c.itemCode}</td>
+                  <td className="px-3 py-2 font-mono font-bold text-[#0a2540]">{c.itemCode}</td>
                   <td className="px-3 py-2 text-slate-700">{c.itemName}</td>
                   <td className="px-3 py-2 font-mono text-[10px] text-slate-500">
                     {c.profile || '—'}
                   </td>
-                  <td className="px-3 py-2 font-mono text-[10px] font-bold text-[#1B365D]">
+                  <td className="px-3 py-2 font-mono text-[10px] font-bold text-[#0a2540]">
                     {c.grade || '—'}
                   </td>
                   <td className="px-3 py-2 text-center text-slate-500">{c.uom}</td>

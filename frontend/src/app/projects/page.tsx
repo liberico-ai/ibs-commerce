@@ -63,7 +63,7 @@ export default function ProjectsPage() {
   const activeCount = projects.filter((p) => p.status === 'active').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
@@ -71,7 +71,7 @@ export default function ProjectsPage() {
         {/* Header */}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Thông Tin Dự Án</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Thông Tin Dự Án</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Danh sách dự án và trạng thái mua sắm — dữ liệu real-time từ backend
             </p>
@@ -81,7 +81,7 @@ export default function ProjectsPage() {
             placeholder="Tìm mã, tên, khách hàng..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-64 focus:outline-none focus:border-[#1B365D]"
+            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-64 focus:outline-none focus:border-[#0a2540]"
           />
         </div>
 
@@ -93,7 +93,7 @@ export default function ProjectsPage() {
               value: projects.length,
               sub: `${activeCount} đang hoạt động`,
               icon: 'folder_open',
-              color: '#1B365D',
+              color: '#0a2540',
             },
             {
               label: 'Tổng PR',
@@ -132,7 +132,7 @@ export default function ProjectsPage() {
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">
                   {k.value}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5">{k.sub}</div>
@@ -168,8 +168,8 @@ export default function ProjectsPage() {
               onClick={() => setFilterStatus(t.k)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                 filterStatus === t.k
-                  ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
+                  ? 'bg-[#0a2540] text-white border-[#0a2540]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#0a2540]'
               }`}
             >
               {t.l} <span className="opacity-60">({t.count})</span>
@@ -180,7 +180,7 @@ export default function ProjectsPage() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
                   Mã dự án
@@ -242,7 +242,7 @@ export default function ProjectsPage() {
                     key={p.id}
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
-                    <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">{p.code}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-[#0a2540]">{p.code}</td>
                     <td className="px-3 py-2 font-semibold text-slate-700">{p.name}</td>
                     <td className="px-3 py-2 text-slate-500">{p.client || '—'}</td>
                     <td className="px-3 py-2 font-mono text-[10px] text-slate-400">

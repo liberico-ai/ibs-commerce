@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#f8f9ff] text-[#0b1c30] font-['Inter']">
+      <body className="bg-[#f0f4f8] text-[#0b1c30] font-['Inter']">
         <Toaster position="top-right" />
         {/* S1-4 + UI-1-3: ErrorBoundary wraps + Workspace context shared */}
         <ErrorBoundary scope="root">

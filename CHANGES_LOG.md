@@ -24,6 +24,25 @@
 
 ## 2026-09-24
 
+### 2026-09-24 | ui: đồng bộ palette theo ERP UI Kit (navy #0a2540 + nền #f0f4f8)
+
+**What:** Đồng bộ giao diện Commerce theo IBS-ERP-UI-Kit mà KHÔNG đụng cấu trúc/logic — chỉ remap
+MÀU (cosmetic). navy thương hiệu `#1B365D` → `#0a2540` (ERP navy, 309 chỗ + token --color-brand +
+--color-primary-container); nền trang `#f4f6fb` → `#f0f4f8` (ERP bg); body layout `#f8f9ff` →
+`#f0f4f8`. Thêm token `--color-brand-accent: #E1251B` (đỏ ERP) để dùng dần cho primary CTA.
+
+**Files:** 30 file frontend/src (chủ yếu className hex) + globals.css (@theme) + layout.tsx.
+
+**Verify:** `npx tsc --noEmit` 0 lỗi; `npm run build` PASS (24 trang). Không đổi JSX/logic — chỉ giá trị màu.
+
+**Rollback:** `git revert <commit>` (thuần đổi màu).
+
+**CHƯA làm (chủ ý — rủi ro):** đổi primary sang ĐỎ đại trà. Commerce ghi cứng navy cho CẢ nút bấm
+lẫn header bảng/heading nên remap đỏ đại trà sẽ làm header bảng đỏ (xấu). Đưa đỏ vào đúng primary
+CTA cần pass thủ công có chọn lọc — task riêng khi bạn muốn.
+
+---
+
 ### 2026-09-24 | fix: next build đổ prerender (useSearchParams thiếu Suspense) → bọc Suspense ở layout
 
 **What:** CI build ảnh frontend fail: `next build` compile OK nhưng đổ khi prerender /hop-dong —

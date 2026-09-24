@@ -320,7 +320,7 @@ export const WORKFLOW_STEPS: WorkflowStepDef[] = [
                   {c.contractType === 'DOMESTIC' ? 'TN' : 'NK'}
                 </span>
                 <span
-                  className="text-[8.5px] font-mono font-bold text-[#1B365D] truncate"
+                  className="text-[8.5px] font-mono font-bold text-[#0a2540] truncate"
                   title={c.contractNo || ''}
                 >
                   {c.contractNo}
@@ -451,7 +451,7 @@ export const WORKFLOW_STEPS: WorkflowStepDef[] = [
                 }`}
               >
                 {ins.reportNo && (
-                  <div className="font-mono font-bold text-[#1B365D] truncate" title={ins.reportNo}>
+                  <div className="font-mono font-bold text-[#0a2540] truncate" title={ins.reportNo}>
                     📋 {ins.reportNo}
                   </div>
                 )}

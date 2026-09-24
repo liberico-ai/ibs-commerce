@@ -99,7 +99,7 @@ function Step({ num, title, status, date, children }: StepProps) {
       <div className="flex-1 pb-3">
         <div className="flex items-baseline gap-2">
           <div
-            className={`text-[10px] font-bold ${status === 'pending' ? 'text-slate-400' : 'text-[#1B365D]'}`}
+            className={`text-[10px] font-bold ${status === 'pending' ? 'text-slate-400' : 'text-[#0a2540]'}`}
           >
             {title}
           </div>
@@ -139,8 +139,8 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
   return (
     <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 p-5 rounded-lg border border-slate-200">
       <div className="flex items-center gap-2 mb-4">
-        <span className="material-symbols-outlined text-[18px] text-[#1B365D]">timeline</span>
-        <div className="text-xs font-black text-[#1B365D]">QUY TRÌNH MUA SẮM — {pr.itemCode}</div>
+        <span className="material-symbols-outlined text-[18px] text-[#0a2540]">timeline</span>
+        <div className="text-xs font-black text-[#0a2540]">QUY TRÌNH MUA SẮM — {pr.itemCode}</div>
         <div className="text-[9px] text-slate-400 ml-auto">{pr.itemName}</div>
       </div>
 
@@ -235,7 +235,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
                     </div>
                     <div>
                       <span className="text-slate-400">NCC:</span>{' '}
-                      <strong className="text-[#1B365D]">{c.vendorName || '—'}</strong>
+                      <strong className="text-[#0a2540]">{c.vendorName || '—'}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400">Ngày ký:</span> {fmtDate(c.contractDate)}
@@ -281,7 +281,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
                     </div>
                     <div>
                       <span className="text-slate-400">NCC:</span>{' '}
-                      <strong className="text-[#1B365D]">{c.vendorName || '—'}</strong>
+                      <strong className="text-[#0a2540]">{c.vendorName || '—'}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400">Cảng xuất:</span> {c.exportPort || '—'}

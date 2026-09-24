@@ -180,7 +180,7 @@ export default function TrangHangMucCheTao() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
       <Sidebar />
       <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
@@ -220,21 +220,21 @@ export default function TrangHangMucCheTao() {
               </label>
               <Link
                 href="/phan-bo-che-tao"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#1B365D] transition-colors whitespace-nowrap"
+                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#0a2540] transition-colors whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[16px] align-middle mr-1">grid_on</span>
                 Lưới phân bổ
               </Link>
               <button
                 onClick={taiMau}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#1B365D] transition-colors whitespace-nowrap"
+                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#0a2540] transition-colors whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[16px] align-middle mr-1">download</span>
                 Tệp mẫu
               </button>
               <button
                 onClick={() => fileRef.current?.click()}
-                className="px-3 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="px-3 py-2 rounded-lg bg-[#0a2540] text-white text-body hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[16px] align-middle mr-1">upload_file</span>
                 Nhập từ Excel
@@ -372,7 +372,7 @@ export default function TrangHangMucCheTao() {
                             />
                           </td>
                           <td className="px-3 py-1.5 text-right whitespace-nowrap">
-                            <button onClick={() => luuSua(hm.id)} className="text-[#1B365D] font-medium hover:underline mr-3">
+                            <button onClick={() => luuSua(hm.id)} className="text-[#0a2540] font-medium hover:underline mr-3">
                               Lưu
                             </button>
                             <button onClick={() => setDangSua(null)} className="text-slate-400 hover:underline">
@@ -383,7 +383,7 @@ export default function TrangHangMucCheTao() {
                       ) : (
                         <tr key={hm.id} className="hover:bg-slate-50/60">
                           <td className="px-3 py-2 text-slate-500 tabular-nums">{hm.sortOrder}</td>
-                          <td className="px-3 py-2 font-mono font-medium text-[#1B365D]">{hm.code}</td>
+                          <td className="px-3 py-2 font-mono font-medium text-[#0a2540]">{hm.code}</td>
                           <td className="px-3 py-2 text-slate-700">{hm.name}</td>
                           <td className="px-3 py-2 text-slate-400">{hm.ghiChu || '—'}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -397,7 +397,7 @@ export default function TrangHangMucCheTao() {
                                   ghiChu: hm.ghiChu ?? '',
                                 });
                               }}
-                              className="text-slate-500 hover:text-[#1B365D] mr-3"
+                              className="text-slate-500 hover:text-[#0a2540] mr-3"
                             >
                               Sửa
                             </button>
@@ -441,7 +441,7 @@ export default function TrangHangMucCheTao() {
               />
               <button
                 onClick={them}
-                className="px-3 py-1.5 rounded bg-[#1B365D] text-white text-caption font-medium hover:opacity-90"
+                className="px-3 py-1.5 rounded bg-[#0a2540] text-white text-caption font-medium hover:opacity-90"
               >
                 Thêm
               </button>

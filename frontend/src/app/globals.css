@@ -45,7 +45,7 @@
   --color-on-primary-fixed-variant: #2e476f;
   --color-surface: #f8f9ff;
   --color-primary-fixed: #d6e3ff;
-  --color-primary-container: #1b365d;
+  --color-primary-container: #0a2540;
   --color-primary-fixed-dim: #aec7f7;
   --color-outline-variant: #c4c6cf;
 
@@ -71,10 +71,11 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.625;
 
-  /* ─── Semantic colors (5 channels — replace 6+ ad-hoc colors) ───────── */
-  --color-brand: #1b365d;          /* navy — logo, primary CTA, brand */
+  /* ─── Semantic colors — đồng bộ palette ERP UI Kit (navy #0a2540 + đỏ #E1251B) ─── */
+  --color-brand: #0a2540;          /* navy ERP — logo, cấu trúc, brand */
   --color-brand-fg: #ffffff;
-  --color-brand-soft: #d5e3fc;     /* selected state background */
+  --color-brand-soft: #d9e2ec;     /* navy-100 ERP — nền trạng thái chọn */
+  --color-brand-accent: #E1251B;   /* đỏ ERP — dành cho primary CTA (dùng dần) */
 
   --color-info: #0d6efd;           /* blue — links, neutral info */
   --color-info-fg: #ffffff;

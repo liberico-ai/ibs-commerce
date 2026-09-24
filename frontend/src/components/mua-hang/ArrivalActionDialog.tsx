@@ -72,7 +72,7 @@ export function ArrivalActionDialog({
         role="dialog"
         aria-modal="true"
       >
-        <h3 className="text-base font-black text-[#1B365D] mb-2">{title}</h3>
+        <h3 className="text-base font-black text-[#0a2540] mb-2">{title}</h3>
 
         {/* Ngữ cảnh dòng đang thao tác */}
         <div className="text-xs text-slate-500 mb-4 border-b border-slate-100 pb-3">
@@ -157,7 +157,7 @@ export function ArrivalActionDialog({
             type="button"
             onClick={submit}
             disabled={busy || (mode === 'receive' && qtyInvalid)}
-            className="px-3 py-1.5 text-sm rounded font-bold text-white bg-[#1B365D] hover:opacity-90 disabled:opacity-50"
+            className="px-3 py-1.5 text-sm rounded font-bold text-white bg-[#0a2540] hover:opacity-90 disabled:opacity-50"
           >
             {busy ? 'Đang lưu…' : mode === 'requestQc' ? 'Mời QC' : 'Lưu'}
           </button>

@@ -105,7 +105,7 @@ export default function HopDongPage() {
   const impCount = contracts.filter((c) => c.contractType === 'IMPORT').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
@@ -116,15 +116,15 @@ export default function HopDongPage() {
             "xem hợp đồng" trên dòng vật tư chỉ mở được danh sách chung. Nay nhận
             `?contractNo=` và tự lọc về đúng hợp đồng đó. */}
         {loHopDong && (
-          <div className="flex items-center gap-3 rounded-lg border border-[#1B365D]/25 bg-[#1B365D]/5 px-4 py-2.5">
-            <span className="material-symbols-outlined text-[18px] text-[#1B365D]">filter_alt</span>
+          <div className="flex items-center gap-3 rounded-lg border border-[#0a2540]/25 bg-[#0a2540]/5 px-4 py-2.5">
+            <span className="material-symbols-outlined text-[18px] text-[#0a2540]">filter_alt</span>
             <div className="flex-1 text-body">
               Đang lọc theo hợp đồng <b className="font-mono">{loHopDong}</b>
               <span className="text-slate-500"> — đến từ màn Theo dõi mua hàng</span>
             </div>
             <button
               onClick={() => setLoHopDong('')}
-              className="text-caption text-[#1B365D] underline hover:opacity-70"
+              className="text-caption text-[#0a2540] underline hover:opacity-70"
             >
               Bỏ lọc, xem tất cả
             </button>
@@ -132,7 +132,7 @@ export default function HopDongPage() {
         )}
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Quản Lý Hợp Đồng</h1>
+            <h1 className="text-xl font-black text-[#0a2540]">Quản Lý Hợp Đồng</h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Aggregate từ ContractDetail · Phân biệt Trong nước (DOM) / Nhập khẩu (IMP)
             </p>
@@ -156,7 +156,7 @@ export default function HopDongPage() {
               v: totalContracts,
               sub: `${domCount} TN · ${impCount} NK`,
               i: 'description',
-              c: '#1B365D',
+              c: '#0a2540',
             },
             {
               l: 'Trong nước (DOM)',
@@ -190,7 +190,7 @@ export default function HopDongPage() {
               </span>
               <div>
                 <div className="text-[10px] font-black uppercase text-slate-400">{k.l}</div>
-                <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">{k.v}</div>
+                <div className="text-2xl font-black text-[#0a2540] leading-tight mt-0.5">{k.v}</div>
                 <div className="text-[10px] text-slate-400">{k.sub}</div>
               </div>
             </div>
@@ -254,7 +254,7 @@ export default function HopDongPage() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-[10px]">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="w-6"></th>
                 <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Loại</th>
@@ -314,7 +314,7 @@ export default function HopDongPage() {
                           {c.contractType === 'DOMESTIC' ? 'TN' : 'NK'}
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 font-mono font-bold text-[#1B365D]">
+                      <td className="px-2 py-1.5 font-mono font-bold text-[#0a2540]">
                         {c.contractNo}
                       </td>
                       <td className="px-2 py-1.5 font-bold">{c.vendorName || '—'}</td>
@@ -407,7 +407,7 @@ export default function HopDongPage() {
                             <tbody>
                               {c.lineItems.map((li) => (
                                 <tr key={li.id} className="border-t border-slate-100">
-                                  <td className="py-1 font-mono font-bold text-[#1B365D]">
+                                  <td className="py-1 font-mono font-bold text-[#0a2540]">
                                     {li.itemCode}
                                   </td>
                                   <td className="py-1">{li.itemName}</td>

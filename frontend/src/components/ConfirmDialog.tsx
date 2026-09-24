@@ -47,7 +47,7 @@ export function useConfirm() {
         aria-modal="true"
       >
         {opts.title && (
-          <h3 className="text-base font-black text-[#1B365D] mb-2">{opts.title}</h3>
+          <h3 className="text-base font-black text-[#0a2540] mb-2">{opts.title}</h3>
         )}
         <p className="text-sm text-slate-600 whitespace-pre-line">{opts.message}</p>
         <div className="flex justify-end gap-2 mt-5">
@@ -63,7 +63,7 @@ export function useConfirm() {
             onClick={() => done(true)}
             autoFocus
             className={`px-3 py-1.5 text-sm rounded font-bold text-white hover:opacity-90 ${
-              opts.tone === 'danger' ? 'bg-rose-600' : 'bg-[#1B365D]'
+              opts.tone === 'danger' ? 'bg-rose-600' : 'bg-[#0a2540]'
             }`}
           >
             {opts.confirmText || 'Đồng ý'}

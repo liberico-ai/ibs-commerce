@@ -283,7 +283,7 @@ function DuyetContent() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       {confirmDialog}
       <Sidebar />
@@ -316,7 +316,7 @@ function DuyetContent() {
               <div className="bg-white border-b border-slate-200 px-6 py-4 shrink-0">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h1 className="text-lg font-black text-[#1B365D]">{bidDetail.subject}</h1>
+                    <h1 className="text-lg font-black text-[#0a2540]">{bidDetail.subject}</h1>
                     <p className="text-xs text-slate-500 mt-1">
                       <span className="font-mono font-bold">{bidDetail.bidCode}</span>
                       {bidDetail.project?.code && (
@@ -391,7 +391,7 @@ function DuyetContent() {
                           type="button"
                           onClick={handleCreatePO}
                           disabled={creatingPO || bidDetail.status !== 'APPROVED'}
-                          className="text-xs bg-[#1B365D] text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="text-xs bg-[#0a2540] text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                           title={
                             bidDetail.status !== 'APPROVED'
                               ? 'Chỉ tạo PO khi BGĐ đã duyệt (APPROVED) bên ERP'
@@ -429,7 +429,7 @@ function DuyetContent() {
                     )}
                     <Link
                       href="/bao-gia"
-                      className="text-xs text-slate-500 hover:text-[#1B365D] flex items-center gap-1"
+                      className="text-xs text-slate-500 hover:text-[#0a2540] flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-[14px]">arrow_back</span>
                       Danh sách
@@ -450,7 +450,7 @@ function DuyetContent() {
                       onClick={() => setTab(t.key)}
                       className={`px-4 py-2 text-xs font-bold border-b-2 transition-colors ${
                         tab === t.key
-                          ? 'border-[#1B365D] text-[#1B365D]'
+                          ? 'border-[#0a2540] text-[#0a2540]'
                           : 'border-transparent text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -528,7 +528,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
                   <div className="text-[10px] text-slate-400 uppercase tracking-wider">
                     {v.vendorType === 'IMPORT' ? '🌏 Nhập khẩu' : '🇻🇳 Trong nước'} · {currencyOf(v)}
                   </div>
-                  <div className="text-sm font-bold text-[#1B365D]">{v.vendorName}</div>
+                  <div className="text-sm font-bold text-[#0a2540]">{v.vendorName}</div>
                   <div className="text-lg font-black text-[#0d6efd] mt-1">
                     {fmtMoney(v.totalQuote, v.currency)}
                   </div>
@@ -549,7 +549,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
             type="checkbox"
             checked={chiHienCoBaoGia}
             onChange={(e) => setChiHienCoBaoGia(e.target.checked)}
-            className="accent-[#1B365D]"
+            className="accent-[#0a2540]"
           />
           Chỉ hiện mục có báo giá
         </label>
@@ -563,7 +563,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
       {/* Ma trận so sánh */}
       <div className="overflow-auto">
         <table className="w-full text-[10px]">
-          <thead className="bg-[#1B365D] text-white sticky top-0 z-10">
+          <thead className="bg-[#0a2540] text-white sticky top-0 z-10">
             <tr>
               <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Mã</th>
               <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Mô tả</th>
@@ -603,7 +603,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
           <tbody>
             {dsMuc.map((it, idx) => (
               <tr key={it.id} className={`border-t border-slate-100 ${idx % 2 ? 'bg-slate-50/30' : ''}`}>
-                <td className="px-2 py-1.5 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
+                <td className="px-2 py-1.5 font-mono font-bold text-[#0a2540] text-[10px]">{it.itemCode || '—'}</td>
                 <td className="px-2 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                 <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600">{it.profile || '—'}</td>
                 <td className="px-2 py-1.5 font-mono text-[9px]">{it.grade || '—'}</td>
@@ -723,7 +723,7 @@ function ApproveTab({
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
               <div className="text-[9px] font-black uppercase text-slate-400">Tổng items</div>
-              <div className="text-xl font-black text-[#1B365D] mt-0.5">{summary.summary.totalItems}</div>
+              <div className="text-xl font-black text-[#0a2540] mt-0.5">{summary.summary.totalItems}</div>
             </div>
             <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
               <div className="text-[9px] font-black uppercase text-emerald-600">Đã duyệt</div>
@@ -797,7 +797,7 @@ function ApproveTab({
       {/* Bảng từng dòng — luôn hiện để đối chiếu kết quả của mọi chế độ */}
       <div className="p-6">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-black text-[#1B365D] uppercase tracking-wide">
+          <h2 className="text-sm font-black text-[#0a2540] uppercase tracking-wide">
             {mode === 'PER_ITEM' ? '1. Chọn NCC cho từng dòng' : '1. Kết quả theo từng dòng'}
           </h2>
           <span className="text-[10px] text-slate-400">
@@ -809,7 +809,7 @@ function ApproveTab({
 
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-[11px]">
-            <thead className="bg-[#1B365D] text-white">
+            <thead className="bg-[#0a2540] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Item</th>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Mô tả</th>
@@ -839,7 +839,7 @@ function ApproveTab({
                       it.selectedVendorName ? 'bg-emerald-50/40' : idx % 2 ? 'bg-slate-50/40' : ''
                     }`}
                   >
-                    <td className="px-3 py-2 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-[#0a2540] text-[10px]">{it.itemCode || '—'}</td>
                     <td className="px-3 py-2 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                     <td className="px-3 py-2 text-[9px] text-slate-600">
                       {it.profile || '—'}
@@ -922,7 +922,7 @@ function ApproveTab({
 
       {/* Section 2: Bảng tổng hợp phê duyệt */}
       <div className="px-6 pb-8">
-        <h2 className="text-sm font-black text-[#1B365D] uppercase tracking-wide mb-3">
+        <h2 className="text-sm font-black text-[#0a2540] uppercase tracking-wide mb-3">
           2. Bảng tổng hợp phê duyệt
           {summary && summary.summary.vendorCount > 0 && (
             <span className="ml-2 text-[10px] font-normal text-slate-400">
@@ -961,7 +961,7 @@ function ApproveTab({
                   <tbody>
                     {vg.items.map((it, idx) => (
                       <tr key={`${vg.vendorName}-${idx}`} className="border-t border-slate-100">
-                        <td className="px-3 py-1.5 font-mono font-bold text-[#1B365D]">{it.itemCode || '—'}</td>
+                        <td className="px-3 py-1.5 font-mono font-bold text-[#0a2540]">{it.itemCode || '—'}</td>
                         <td className="px-3 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                         <td className="px-3 py-1.5 text-[9px] text-slate-600">
                           {it.profile || '—'}
@@ -992,7 +992,7 @@ function KhungChon({ tieuDe, moTa, children }: { tieuDe: string; moTa: string; c
   return (
     <div className="px-6 pt-4">
       <div className="bg-white rounded-xl border border-slate-200 p-4">
-        <h3 className="text-sm font-black text-[#1B365D]">{tieuDe}</h3>
+        <h3 className="text-sm font-black text-[#0a2540]">{tieuDe}</h3>
         <p className="text-[11px] text-slate-500 mt-0.5 mb-3">{moTa}</p>
         {children}
       </div>
@@ -1024,7 +1024,7 @@ function PerBidPanel({
                 dangChon ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-slate-50'
               }`}
             >
-              <div className="text-sm font-bold text-[#1B365D]">{v.vendorName}</div>
+              <div className="text-sm font-bold text-[#0a2540]">{v.vendorName}</div>
               <div className="text-[10px] text-slate-400 mb-1">
                 {v.vendorType === 'IMPORT' ? 'Nhập khẩu' : 'Trong nước'} · {currencyOf(v)}
               </div>
@@ -1035,7 +1035,7 @@ function PerBidPanel({
                 type="button"
                 onClick={() => onSelectVendorAllItems(v.id, v.vendorName)}
                 disabled={dangChon}
-                className="mt-2 w-full px-2 py-1 text-[10px] font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:bg-emerald-600 disabled:cursor-default"
+                className="mt-2 w-full px-2 py-1 text-[10px] font-bold rounded bg-[#0a2540] text-white hover:bg-[#2a5298] disabled:bg-emerald-600 disabled:cursor-default"
               >
                 {dangChon ? '✓ Đang chọn' : 'Giao cả gói cho NCC này'}
               </button>
@@ -1077,7 +1077,7 @@ function PerGroupPanel({
             const dongNhat = dsNcc.length === 1 ? (dsNcc[0] as string) : '';
             return (
               <tr key={g.groupCode} className="border-t border-slate-100">
-                <td className="px-3 py-2 font-bold text-[#1B365D]">{g.groupLabel}</td>
+                <td className="px-3 py-2 font-bold text-[#0a2540]">{g.groupLabel}</td>
                 <td className="px-3 py-2 text-right font-mono">{g.items.length}</td>
                 <td className="px-3 py-2 text-right font-mono">
                   <span className={daDuyet === g.items.length ? 'text-emerald-600 font-bold' : 'text-slate-500'}>
@@ -1143,7 +1143,7 @@ function AutoMinPricePanel({
           type="button"
           onClick={onRun}
           disabled={coBaoGia === 0}
-          className="ml-auto px-4 py-2 text-xs font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:opacity-40"
+          className="ml-auto px-4 py-2 text-xs font-bold rounded bg-[#0a2540] text-white hover:bg-[#2a5298] disabled:opacity-40"
         >
           Chạy chọn tự động
         </button>
@@ -1235,7 +1235,7 @@ function WeightedPanel({
               setNhap((p) => ({ ...p, [v.vendorName]: { ...o, [k]: val } }));
             return (
               <tr key={v.id} className="border-t border-slate-100">
-                <td className="px-3 py-2 font-bold text-[#1B365D]">
+                <td className="px-3 py-2 font-bold text-[#0a2540]">
                   {v.vendorName}
                   {dan?.vendorName === v.vendorName && <span className="ml-1 text-emerald-600">★</span>}
                 </td>
@@ -1251,7 +1251,7 @@ function WeightedPanel({
                     />
                   </td>
                 ))}
-                <td className="px-2 py-2 text-right font-mono font-black text-[#1B365D]">
+                <td className="px-2 py-2 text-right font-mono font-black text-[#0a2540]">
                   {daCham ? daCham.overallScore.toFixed(1) : '—'}
                 </td>
                 <td className="px-2 py-2 text-right">

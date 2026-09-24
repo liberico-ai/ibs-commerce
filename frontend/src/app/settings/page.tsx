@@ -97,24 +97,24 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" />
       <Sidebar />
 
       <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6 max-w-3xl">
         <div>
-          <h1 className="text-xl font-black text-[#1B365D]">Cài Đặt Tài Khoản</h1>
+          <h1 className="text-xl font-black text-[#0a2540]">Cài Đặt Tài Khoản</h1>
           <p className="text-xs text-slate-400 mt-0.5">Bảo mật và cá nhân hoá</p>
         </div>
 
         {/* User info */}
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#1B365D] text-white flex items-center justify-center text-xl font-black">
+            <div className="w-14 h-14 rounded-full bg-[#0a2540] text-white flex items-center justify-center text-xl font-black">
               {(user?.name || '?').charAt(0).toUpperCase()}
             </div>
             <div>
-              <div className="text-sm font-bold text-[#1B365D]">{user?.name || 'User'}</div>
+              <div className="text-sm font-bold text-[#0a2540]">{user?.name || 'User'}</div>
               <div className="text-xs text-slate-500">
                 @{user?.username} ·{' '}
                 <span className="inline-block px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold">
@@ -128,7 +128,7 @@ export default function SettingsPage() {
         {/* Change password */}
         <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-black text-[#1B365D]">Đổi mật khẩu</h2>
+            <h2 className="text-sm font-black text-[#0a2540]">Đổi mật khẩu</h2>
             <p className="text-[10px] text-slate-400 mt-0.5">
               Mật khẩu mới phải có ít nhất 8 ký tự. Khuyến nghị 12+ ký tự với chữ hoa, chữ thường,
               số và ký tự đặc biệt.
@@ -183,7 +183,7 @@ export default function SettingsPage() {
             <button
               onClick={handleSubmit}
               disabled={saving}
-              className="px-4 py-2 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
+              className="px-4 py-2 bg-[#0a2540] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
             >
               {saving ? 'Đang lưu…' : 'Đổi mật khẩu'}
             </button>
@@ -233,7 +233,7 @@ function PwField({
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#1B365D] pr-10"
+          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#0a2540] pr-10"
         />
         <button
           type="button"

@@ -60,7 +60,7 @@ const sumNoVAT = (arr: { totalNoVAT?: number }[]) =>
 // Group header colors
 const G = {
   eval: 'bg-[#7a5c2e] text-white',
-  item: 'bg-[#1B365D] text-white',
+  item: 'bg-[#0a2540] text-white',
   netQty: 'bg-[#1e4976] text-white',
   rev: 'bg-[#37547a] text-white',   // cột "Ký theo REV"
   total: 'bg-[#0d2b4e] text-white',
@@ -135,7 +135,7 @@ function NutHopDong({ soHD }: { soHD: string }) {
           key={d.path}
           href={`${d.path}?contractNo=${encodeURIComponent(soHD)}`}
           title={`${d.ten} của hợp đồng ${soHD}`}
-          className="w-[14px] h-[14px] inline-flex items-center justify-center text-slate-400 hover:text-[#1B365D] transition-colors overflow-hidden"
+          className="w-[14px] h-[14px] inline-flex items-center justify-center text-slate-400 hover:text-[#0a2540] transition-colors overflow-hidden"
         >
           <span className="material-symbols-outlined text-[13px] leading-none">{d.icon}</span>
         </Link>
@@ -952,7 +952,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   <tr>
                     <td
                       colSpan={100}
-                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[10px] font-black text-[#1B365D]"
+                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[10px] font-black text-[#0a2540]"
                     >
                       {/* 15/08/2026 — dính phải đặt ở LỚP CON, không phải ở ô.
                           Ô này rộng bằng cả bảng (4.009px) nên `sticky left-0` trên chính nó
@@ -1012,7 +1012,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                       <tr key={pr.id} className={`${rowBg} hover:bg-blue-50/30`}>
                         {/* Dự án — sticky đầu tiên */}
                         <td
-                          className={`${TD_TEXT} sticky z-10 ${rowBg} text-[8px] font-bold text-[#1B365D]`}
+                          className={`${TD_TEXT} sticky z-10 ${rowBg} text-[8px] font-bold text-[#0a2540]`}
                           style={pin('project')}
                           title={pr.pr?.project?.name ?? ''}
                         >
@@ -1023,7 +1023,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
 
                         {/* Item/STT */}
                         <td
-                          className={`${TD_TEXT} sticky z-10 ${rowBg} font-mono font-bold text-[#1B365D]`}
+                          className={`${TD_TEXT} sticky z-10 ${rowBg} font-mono font-bold text-[#0a2540]`}
                           style={pin('item')}
                           title={pr.itemCode}
                         >
@@ -1048,7 +1048,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           }
                         >
                           {pr.matCode ? (
-                            <div className="truncate text-[#1B365D]">
+                            <div className="truncate text-[#0a2540]">
                               {pr.matCodeSource === 'NOI_MAY_CHUA_DUYET' && (
                                 <span className="text-amber-600 font-bold">~</span>
                               )}
@@ -1074,7 +1074,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                         </td>
 
                         {/* Grade */}
-                        <td className={`${TD_TEXT} font-mono font-bold text-[#1B365D]`}>
+                        <td className={`${TD_TEXT} font-mono font-bold text-[#0a2540]`}>
                           <div className="truncate max-w-[88px]">{pr.grade || ''}</div>
                         </td>
 

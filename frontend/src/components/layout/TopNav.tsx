@@ -61,7 +61,7 @@ export function TopNav({
   return (
     <header className="fixed top-0 right-0 left-64 h-16 z-40 bg-white border-b border-slate-200/80 flex items-center px-6 shadow-sm gap-4">
       {/* Brand */}
-      <div className="text-base font-black text-[#1B365D] tracking-tighter whitespace-nowrap shrink-0">
+      <div className="text-base font-black text-[#0a2540] tracking-tighter whitespace-nowrap shrink-0">
         IBS HI PROCUREMENT
       </div>
 
@@ -72,8 +72,8 @@ export function TopNav({
           <button
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12.5px] font-bold transition-all ${
               dropOpen
-                ? 'bg-[#1B365D] text-white shadow-md'
-                : 'bg-slate-100 text-[#1B365D] hover:bg-[#1B365D]/10'
+                ? 'bg-[#0a2540] text-white shadow-md'
+                : 'bg-slate-100 text-[#0a2540] hover:bg-[#0a2540]/10'
             }`}
           >
             <span className="material-symbols-outlined text-[14px]">timeline</span>
@@ -155,7 +155,7 @@ export function TopNav({
           search
         </span>
         <input
-          className="w-full pl-8 pr-4 py-1.5 bg-slate-50 border border-slate-200 focus:border-[#1B365D]/40 focus:ring-2 focus:ring-[#1B365D]/10 rounded-lg text-xs outline-none transition-all"
+          className="w-full pl-8 pr-4 py-1.5 bg-slate-50 border border-slate-200 focus:border-[#0a2540]/40 focus:ring-2 focus:ring-[#0a2540]/10 rounded-lg text-xs outline-none transition-all"
           placeholder={searchPlaceholder}
           type="text"
           onChange={(e) => onSearch?.(e.target.value)}
@@ -180,7 +180,7 @@ export function TopNav({
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-bold text-xs shadow transition-all active:scale-95 whitespace-nowrap ${
             isLoading
               ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-              : 'bg-[#1B365D] text-white hover:bg-[#2a5298]'
+              : 'bg-[#0a2540] text-white hover:bg-[#2a5298]'
           }`}
         >
           {isLoading ? (
@@ -200,14 +200,14 @@ export function TopNav({
 
         <div className="flex items-center gap-2 text-slate-400">
           {(['notifications', 'settings', 'help'] as const).map((icon) => (
-            <button key={icon} className="hover:text-[#1B365D] transition-colors">
+            <button key={icon} className="hover:text-[#0a2540] transition-colors">
               <span className="material-symbols-outlined text-[20px]">{icon}</span>
             </button>
           ))}
         </div>
 
-        <div className="w-8 h-8 rounded-full bg-[#1B365D]/10 flex items-center justify-center border-2 border-[#1B365D]/20 shrink-0">
-          <span className="material-symbols-outlined text-[#1B365D] text-[16px]">person</span>
+        <div className="w-8 h-8 rounded-full bg-[#0a2540]/10 flex items-center justify-center border-2 border-[#0a2540]/20 shrink-0">
+          <span className="material-symbols-outlined text-[#0a2540] text-[16px]">person</span>
         </div>
       </div>
     </header>

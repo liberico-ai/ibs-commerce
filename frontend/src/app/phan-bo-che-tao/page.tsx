@@ -466,7 +466,7 @@ export default function TrangPhanBoCheTao() {
               <button
                 onClick={luu}
                 disabled={sua.size === 0 || dangLuu}
-                className="px-4 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                className="px-4 py-2 rounded-lg bg-[#0a2540] text-white text-body hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[16px] align-middle mr-1">
                   {dangLuu ? 'progress_activity' : 'save'}
@@ -499,7 +499,7 @@ export default function TrangPhanBoCheTao() {
                   key={k}
                   onClick={() => setLocTrangThai(k)}
                   className={`px-3 py-1.5 transition-colors ${
-                    locTrangThai === k ? 'bg-[#1B365D] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                    locTrangThai === k ? 'bg-[#0a2540] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {nhan}
@@ -545,7 +545,7 @@ export default function TrangPhanBoCheTao() {
             </div>
             <Link
               href="/hang-muc-che-tao"
-              className="mt-1 px-4 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90"
+              className="mt-1 px-4 py-2 rounded-lg bg-[#0a2540] text-white text-body hover:opacity-90"
             >
               <span className="material-symbols-outlined text-[16px] align-middle mr-1">category</span>
               Khai hạng mục chế tạo
@@ -590,7 +590,7 @@ export default function TrangPhanBoCheTao() {
                       style={{ width: W_O, minWidth: W_O, maxWidth: W_O }}
                       title={c.name}
                     >
-                      <div className="font-mono font-semibold text-[#1B365D] truncate">{c.code}</div>
+                      <div className="font-mono font-semibold text-[#0a2540] truncate">{c.code}</div>
                       <div className="text-slate-400 font-normal truncate">{c.name}</div>
                     </th>
                   ))}
@@ -623,7 +623,7 @@ export default function TrangPhanBoCheTao() {
                         style={{ position: 'sticky', left: W_PHIEU, zIndex: 1, width: W_MA, minWidth: W_MA, maxWidth: W_MA, borderRight: '1px solid #cbd5e1' }}
                         title={`${d.itemCode} — ${d.itemName}`}
                       >
-                        <div className="font-mono font-medium text-[#1B365D] truncate">{d.itemCode}</div>
+                        <div className="font-mono font-medium text-[#0a2540] truncate">{d.itemCode}</div>
                         <div className="text-slate-400 truncate">{d.itemName}</div>
                       </td>
                       <td className="px-2 py-1.5 text-slate-600 truncate" style={{ maxWidth: 150 }} title={d.profile ?? ''}>
@@ -658,7 +658,7 @@ export default function TrangPhanBoCheTao() {
                             key={c.id}
                             onClick={() => moO(d, c)}
                             className={`px-2 py-1 cursor-pointer align-top border-l border-slate-100 ${
-                              dangMo ? 'ring-2 ring-inset ring-[#1B365D] bg-blue-50' : banNhap ? 'bg-amber-50' : ''
+                              dangMo ? 'ring-2 ring-inset ring-[#0a2540] bg-blue-50' : banNhap ? 'bg-amber-50' : ''
                             }`}
                             style={{ width: W_O, minWidth: W_O, maxWidth: W_O }}
                           >
@@ -724,11 +724,11 @@ export default function TrangPhanBoCheTao() {
 
         {/* ── Khay sửa ô — nằm dưới đáy, không bị khung cuộn của bảng cắt mất ── */}
         {dangChonO && (
-          <div className="shrink-0 border-t-2 border-[#1B365D] bg-white px-8 py-4">
+          <div className="shrink-0 border-t-2 border-[#0a2540] bg-white px-8 py-4">
             <div className="flex items-end gap-4 flex-wrap">
               <div className="min-w-0">
                 <div className="text-caption text-slate-400">Vật tư</div>
-                <div className="text-body font-mono font-medium text-[#1B365D] truncate max-w-xs">
+                <div className="text-body font-mono font-medium text-[#0a2540] truncate max-w-xs">
                   {dangChonO.dong.itemCode}
                 </div>
                 <div className="text-caption text-slate-500 truncate max-w-xs">
@@ -791,7 +791,7 @@ export default function TrangPhanBoCheTao() {
                 <button onClick={dongO} className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-slate-500">
                   Đóng
                 </button>
-                <button onClick={apDungO} className="px-4 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90">
+                <button onClick={apDungO} className="px-4 py-2 rounded-lg bg-[#0a2540] text-white text-body hover:opacity-90">
                   Áp dụng
                 </button>
               </div>

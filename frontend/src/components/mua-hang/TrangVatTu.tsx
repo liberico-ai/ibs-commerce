@@ -88,7 +88,7 @@ function UploadModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
-        <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#0a2540] px-6 py-4 flex items-center justify-between">
           <div>
             <div className="text-white font-black text-sm">Upload Dữ Liệu PR Vật Tư</div>
             <div className="text-blue-200 text-[10px] mt-0.5">
@@ -103,7 +103,7 @@ function UploadModal({
         <div className="p-6 space-y-5">
           <div>
             <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
-              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
+              <span className="w-4 h-4 bg-[#0a2540] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
                 1
               </span>
               Chọn dự án <span className="text-red-500">*</span>
@@ -115,14 +115,14 @@ function UploadModal({
                   onClick={() => setSelectedProject(p)}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border-2 text-left transition-all ${
                     selectedProject?.id === p.id
-                      ? 'border-[#1B365D] bg-[#1B365D]/5'
-                      : 'border-slate-200 hover:border-[#1B365D]/40'
+                      ? 'border-[#0a2540] bg-[#0a2540]/5'
+                      : 'border-slate-200 hover:border-[#0a2540]/40'
                   }`}
                 >
                   <div
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
                       selectedProject?.id === p.id
-                        ? 'border-[#1B365D] bg-[#1B365D]'
+                        ? 'border-[#0a2540] bg-[#0a2540]'
                         : 'border-slate-300'
                     }`}
                   >
@@ -133,7 +133,7 @@ function UploadModal({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black text-[#1B365D]">{p.code}</div>
+                    <div className="text-[10px] font-black text-[#0a2540]">{p.code}</div>
                     <div className="text-[10px] text-slate-500 truncate">{p.name}</div>
                   </div>
                 </button>
@@ -145,7 +145,7 @@ function UploadModal({
             <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
               <span
                 className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
-                  selectedProject ? 'bg-[#1B365D] text-white' : 'bg-slate-300 text-slate-500'
+                  selectedProject ? 'bg-[#0a2540] text-white' : 'bg-slate-300 text-slate-500'
                 }`}
               >
                 2
@@ -167,8 +167,8 @@ function UploadModal({
                 !selectedProject
                   ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-50'
                   : isDrag
-                    ? 'border-[#1B365D] bg-[#1B365D]/5 cursor-copy'
-                    : 'border-slate-300 hover:border-[#1B365D]/60 cursor-pointer hover:bg-[#1B365D]/3'
+                    ? 'border-[#0a2540] bg-[#0a2540]/5 cursor-copy'
+                    : 'border-slate-300 hover:border-[#0a2540]/60 cursor-pointer hover:bg-[#0a2540]/3'
               }`}
             >
               <input
@@ -228,7 +228,7 @@ function UploadModal({
               disabled={!canSubmit}
               className={`flex-1 px-4 py-2 text-xs font-bold rounded-lg text-white transition-all ${
                 canSubmit
-                  ? 'bg-[#1B365D] hover:bg-[#2a5298] shadow'
+                  ? 'bg-[#0a2540] hover:bg-[#2a5298] shadow'
                   : 'bg-slate-300 cursor-not-allowed'
               }`}
             >
@@ -581,7 +581,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const navWorkflowSteps = WORKFLOW_STEPS.map((s) => ({ ...s, count: countStep(s.key) }));
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#f0f4f8]">
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
       {showUploadModal && (
         <UploadModal
@@ -632,8 +632,8 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
               onClick={() => setViewDropOpen((v) => !v)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold border transition-all ${
                 viewDropOpen
-                  ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
-                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B365D]'
+                  ? 'bg-[#0a2540] text-white border-[#0a2540] shadow'
+                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#0a2540]'
               }`}
             >
               <span className="material-symbols-outlined text-[14px]">folder_open</span>
@@ -666,22 +666,22 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                 <button
                   onClick={() => { setViewMode('workflow'); setViewDropOpen(false); }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'workflow' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                    viewMode === 'workflow' ? 'bg-[#0a2540]/8 text-[#0a2540] font-bold' : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[15px]">timeline</span>
                   <span>Workflow Mua Sắm</span>
-                  {viewMode === 'workflow' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
+                  {viewMode === 'workflow' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#0a2540]">check</span>}
                 </button>
                 <button
                   onClick={() => { setViewMode('detail'); setViewDropOpen(false); }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'detail' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                    viewMode === 'detail' ? 'bg-[#0a2540]/8 text-[#0a2540] font-bold' : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[15px]">table_view</span>
                   <span>Bảng Chi Tiết (PR-090)</span>
-                  {viewMode === 'detail' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
+                  {viewMode === 'detail' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#0a2540]">check</span>}
                 </button>
                 </>
                 )}
@@ -706,13 +706,13 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                         <button
                           onClick={() => { tableFilters.setColumnFilter('projectCode', null); setViewDropOpen(false); }}
                           className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                            isAll ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            isAll ? 'bg-[#0a2540]/8 text-[#0a2540] font-bold' : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <span className="material-symbols-outlined text-[15px]">select_all</span>
                           <span>Tất cả dự án</span>
                           <span className="ml-auto text-[9px] font-mono text-slate-400">{prsByProject.length}</span>
-                          {isAll && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
+                          {isAll && <span className="material-symbols-outlined text-[13px] text-[#0a2540]">check</span>}
                         </button>
                       );
                     })()}
@@ -730,7 +730,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                             setViewDropOpen(false);
                           }}
                           className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                            isActive ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            isActive ? 'bg-[#0a2540]/8 text-[#0a2540] font-bold' : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <span className="material-symbols-outlined text-[15px]">folder</span>
@@ -741,7 +741,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                             </div>
                           </div>
                           <span className="text-[9px] font-mono text-slate-400">{count}</span>
-                          {isActive && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
+                          {isActive && <span className="material-symbols-outlined text-[13px] text-[#0a2540]">check</span>}
                         </button>
                       );
                     })}
@@ -763,16 +763,16 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                     onClick={() => setStatusDropOpen((v) => !v)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold border transition-all ${
                       statusDropOpen
-                        ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
+                        ? 'bg-[#0a2540] text-white border-[#0a2540] shadow'
                         : activeStep !== 'all'
-                          ? 'bg-[#1B365D]/8 text-[#1B365D] border-[#1B365D]/30'
-                          : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B365D]'
+                          ? 'bg-[#0a2540]/8 text-[#0a2540] border-[#0a2540]/30'
+                          : 'bg-white border-slate-300 text-slate-700 hover:border-[#0a2540]'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[14px]">{activeStepObj?.icon ?? 'local_shipping'}</span>
                     <span>{activeStep === 'all' ? 'Tình trạng hàng' : activeStepObj?.label}</span>
                     {activeStep !== 'all' && (
-                      <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-black ${statusDropOpen ? 'bg-white/20 text-white' : 'bg-[#1B365D]/10 text-[#1B365D]'}`}>
+                      <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-black ${statusDropOpen ? 'bg-white/20 text-white' : 'bg-[#0a2540]/10 text-[#0a2540]'}`}>
                         {activeStepObj?.count ?? 0}
                       </span>
                     )}
@@ -796,15 +796,15 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                         <button
                           onClick={() => { setActiveStep(step.key); setStatusDropOpen(false); }}
                           className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                            isActive ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            isActive ? 'bg-[#0a2540]/8 text-[#0a2540] font-bold' : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <span className="material-symbols-outlined text-[15px]">{step.icon}</span>
                           <span className="flex-1 text-left">{step.label}</span>
-                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#1B365D]/15 text-[#1B365D]' : 'bg-slate-100 text-slate-500'}`}>
+                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#0a2540]/15 text-[#0a2540]' : 'bg-slate-100 text-slate-500'}`}>
                             {step.count}
                           </span>
-                          {isActive && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
+                          {isActive && <span className="material-symbols-outlined text-[13px] text-[#0a2540]">check</span>}
                         </button>
                       </React.Fragment>
                     );
@@ -835,8 +835,8 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
               onClick={() => setActionDropOpen((v) => !v)}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
                 actionDropOpen
-                  ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
-                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B365D]'
+                  ? 'bg-[#0a2540] text-white border-[#0a2540] shadow'
+                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#0a2540]'
               }`}
             >
               <span className="material-symbols-outlined text-[14px]">bolt</span>
@@ -855,7 +855,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                   onClick={() => { setShowUploadModal(true); closeActionDrop(); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-[11px] text-slate-700 hover:bg-slate-50 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px] text-[#1B365D]">upload_file</span>
+                  <span className="material-symbols-outlined text-[15px] text-[#0a2540]">upload_file</span>
                   <span className="font-medium">Upload PR mới</span>
                 </button>
                 <button
