@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -27,7 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Toaster position="top-right" />
         {/* S1-4 + UI-1-3: ErrorBoundary wraps + Workspace context shared */}
         <ErrorBoundary scope="root">
-          <WorkspaceProvider>{children}</WorkspaceProvider>
+          {/* Suspense boundary toàn cục: các trang dùng useSearchParams (hop-dong, warehouse,
+              thanh-toan…) cần boundary này để next build (static export) không đổ. */}
+          <WorkspaceProvider>
+            <Suspense fallback={null}>{children}</Suspense>
+          </WorkspaceProvider>
         </ErrorBoundary>
         {/* UI-4-3: Global ?-shortcut cheatsheet — mount ngoài ErrorBoundary để luôn dùng được */}
         <KeyboardShortcutsModal />

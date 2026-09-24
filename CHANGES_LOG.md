@@ -24,6 +24,23 @@
 
 ## 2026-09-24
 
+### 2026-09-24 | fix: next build đổ prerender (useSearchParams thiếu Suspense) → bọc Suspense ở layout
+
+**What:** CI build ảnh frontend fail: `next build` compile OK nhưng đổ khi prerender /hop-dong —
+"useSearchParams() should be wrapped in a suspense boundary". 6 trang (hop-dong, kiem-tra-ton-kho,
+lam-ro-ky-thuat, lich-su-mua-hang, thanh-toan, warehouse) dùng useSearchParams KHÔNG bọc Suspense
+(bao-gia/duyet đã bọc). Lỗi có sẵn, chỉ lộ vì lần đầu chạy next build (CI). Fix 1 chỗ: bọc
+`{children}` trong `<Suspense>` ở app/layout.tsx → boundary toàn cục cho mọi trang. (force-dynamic
+không chặn được lỗi này.)
+
+**Files:** frontend/src/app/layout.tsx — import Suspense + bọc children
+
+**Verify:** `npm run build` EXIT 0, generate đủ 24 trang (trước: exit 1 tại /hop-dong).
+
+**Rollback:** `git checkout -- frontend/src/app/layout.tsx`
+
+---
+
 ### 2026-09-24 | infra: thêm workflow build+push ảnh GHCR (deploy trước đó fail "manifest unknown")
 
 **What:** Deploy production fail ở bước "Verify images exist" (manifest unknown) — repo có workflow
