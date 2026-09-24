@@ -3683,3 +3683,34 @@ Phần *khôi phục* của B6 giữ nguyên — nó vốn chỉ chạm 2 gói t
 
 `PO-260817-001` là sản phẩm hợp lệ của phiên khác hôm 17/08 (mốc `c1b2dad`), **không phải rác thử
 nghiệm** — không đụng vào.
+
+---
+
+## 2026-09-24 — CI/CD: vá build + dựng đường deploy production commerce
+
+**Bối cảnh:** deploy production lần đầu cho commerce → lộ 2 lớp lỗi.
+
+**1. Build đỏ (`npm ci`)** — `frontend/package-lock.json` ghi tailwindcss 4.2.2 nhưng
+`package.json` pin 4.1.13 → `npm ci` strict từ chối. Fix: `npm install` đồng bộ lock về 4.1.13.
+Verify npm ci pass (temp dir sạch, "added 386 packages"). Commit `3c7b67a` → **Build & Push Images #9 XANH**
+(cả backend + frontend đẩy ghcr OK).
+
+**2. Deploy đỏ (`cd /opt/apps/ibshi1_cm: No such file or directory`)** — KHÔNG phải lỗi code.
+Server production chưa provisioning: workflow chỉ `cd $APP_DIR && docker compose pull && up -d`,
+không clone/không tạo `.env`. Cần dựng tay 1 lần.
+
+**Files thêm/sửa:**
+- `docker-compose.prod.yml` (mới) — compose image-based (pull ghcr `${IMAGE_TAG}`), backend+frontend,
+  DB NGOÀI stack (ibshi_cm đã tồn tại — postgres service để comment), cổng loopback 7090/7091
+  (ERP đã chiếm 7070+6379).
+- `deploy/production.env.example` (mới) — .env mẫu đủ biến gồm ERP integration (ERP_API_URL,
+  ERP_WEBHOOK_SECRET, ERP_SYNC_KEY, CSRF_SECRET, PUBLIC_BASE_URL).
+- `deploy/PRODUCTION_SERVER_SETUP.md` (mới) — checklist dựng server 1 lần (người vận hành).
+- `.github/workflows/deploy-production.yml` — `APP_DIR: /opt/apps/ibshi1_cm` → `/opt/apps/ibshi_cm`
+  (nhất quán convention ERP `/opt/apps/ibshi_tm` = tên DB).
+
+**Quyết định (user xác nhận):** đổi tên thư mục về `ibshi_cm`; DB dùng bản prod sẵn có (không dựng mới).
+
+**Rollback:** revert commit; xoá 3 file mới; APP_DIR về `/opt/apps/ibshi1_cm`.
+**Verify:** build #9 xanh; deploy chờ server provisioning xong (peer ERP xác nhận pattern:
+thư mục app chỉ chứa docker-compose.yml + .env, ảnh từ ghcr).

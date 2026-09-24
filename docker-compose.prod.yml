@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# IBS Commerce — Docker Compose PRODUCTION (image-based, pull từ ghcr)
+#
+# ⚠️ File này KHÁC docker-compose.yml (bản đó dùng `build:` cho dev/CI).
+#    Bản này KÉO ẢNH đã build sẵn từ ghcr theo ${IMAGE_TAG} — dùng cho server.
+#
+# Cách workflow "Deploy IBS Commerce Production" dùng file này:
+#   cd $APP_DIR                                  (APP_DIR = /opt/apps/ibshi_cm)
+#   IMAGE_TAG=sha-xxxxxxx docker compose pull backend frontend
+#   docker compose run --rm backend npx prisma migrate deploy
+#   docker compose up -d --remove-orphans
+#
+# DỰNG LẦN ĐẦU TRÊN SERVER (thủ công, 1 lần — xem deploy/PRODUCTION_SERVER_SETUP.md):
+#   1. mkdir -p /opt/apps/ibshi_cm
+#   2. Chép FILE NÀY vào đó, ĐỔI TÊN thành docker-compose.yml
+#      (lệnh deploy chạy `docker compose ...` không kèm -f nên phải đúng tên mặc định)
+#   3. Tạo .env cạnh nó (xem deploy/production.env.example) — điền secret thật
+#   4. Cấu hình proxy ngoài (anh Quân) trỏ domain → 2 cổng bên dưới
+#
+# ⚠️ PORT: ERP đã chiếm 7070 + 6379. Commerce dùng 7090 (frontend) + 7091 (backend).
+#    Đổi nếu trùng dịch vụ khác trên host.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ─── Backend (Express + Prisma) ─────────────────────────────────────────────
+  backend:
+    image: ghcr.io/liberico-ai/ibs-commerce-backend:${IMAGE_TAG:-latest}
+    container_name: ibshi_cm_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 5005
+      TRUST_PROXY: '1'
+    # DATABASE_URL, JWT_SECRET, ERP_* … lấy từ .env
+    ports:
+      - '127.0.0.1:7091:5005'   # chỉ mở loopback — proxy ngoài trên host trỏ /api → đây
+    volumes:
+      - uploads:/app/uploads
+    # DB chạy NGOÀI stack này (ibshi_cm đã tồn tại). Nếu DATABASE_URL trỏ Postgres
+    # trên chính host, dùng host.docker.internal trong chuỗi kết nối nhờ dòng dưới:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    networks:
+      - ibshi_cm_net
+
+  # ─── Frontend (Next.js 16 standalone) ───────────────────────────────────────
+  # Ảnh build với NEXT_PUBLIC_API_URL='' → gọi /api tương đối → PROXY NGOÀI phải
+  # route trên cùng domain: /  → frontend(7090) ; /api, /uploads → backend(7091).
+  frontend:
+    image: ghcr.io/liberico-ai/ibs-commerce-frontend:${IMAGE_TAG:-latest}
+    container_name: ibshi_cm_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:7090:3000'   # proxy ngoài trỏ domain / → đây
+    networks:
+      - ibshi_cm_net
+
+  # ─── (TÙY CHỌN) Postgres trong stack ─────────────────────────────────────────
+  # MẶC ĐỊNH TẮT: DB prod ibshi_cm đã tồn tại (đã có account người dùng tạo).
+  # CHỈ bật nếu muốn DB đóng gói cùng stack — khi đó bỏ comment và trỏ
+  # DATABASE_URL trong .env về host `postgres`. KHÔNG bật nếu đang dùng DB sẵn có,
+  # nếu không sẽ tạo DB rỗng mới, mất toàn bộ dữ liệu prod hiện tại.
+  # postgres:
+  #   image: postgres:17-alpine
+  #   container_name: ibshi_cm_postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: ${POSTGRES_USER:-ibshi_cm}
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+  #     POSTGRES_DB: ${POSTGRES_DB:-ibshi_cm}
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+  #   networks:
+  #     - ibshi_cm_net
+  #   healthcheck:
+  #     test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+networks:
+  ibshi_cm_net:
+    driver: bridge
+
+volumes:
+  uploads:
+    driver: local
+  # pg_data:          # bật cùng service postgres nếu dùng DB trong stack
+  #   driver: local

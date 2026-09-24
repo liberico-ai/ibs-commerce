@@ -12,7 +12,7 @@ env:
   REGISTRY: ghcr.io
   BACKEND_IMAGE: ghcr.io/${{ github.repository }}-backend
   FRONTEND_IMAGE: ghcr.io/${{ github.repository }}-frontend
-  APP_DIR: /opt/apps/ibshi1_cm
+  APP_DIR: /opt/apps/ibshi_cm
 
 jobs:
   deploy:
