@@ -1,0 +1,100 @@
+name: Deploy IBS Commerce Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy, e.g. sha-5478fbd"
+        required: true
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository }}-backend
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository }}-frontend
+  APP_DIR: /opt/apps/ibshi1_cm
+
+jobs:
+  deploy:
+    name: Deploy Production
+
+    runs-on:
+      - self-hosted
+      - production
+      - ibshi
+
+    environment:
+      name: production
+
+    permissions:
+      contents: read
+      packages: read
+
+    concurrency:
+      group: production-ibs-commerce
+      cancel-in-progress: false
+
+    steps:
+      - name: Show deployment information
+        run: |
+          echo "Application : ibs-commerce"
+          echo "Environment : production"
+          echo "Backend     : ${{ env.BACKEND_IMAGE }}:${{ inputs.image_tag }}"
+          echo "Frontend    : ${{ env.FRONTEND_IMAGE }}:${{ inputs.image_tag }}"
+          echo "Triggered by: ${{ github.actor }}"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify images exist
+        run: |
+          for image in "${{ env.BACKEND_IMAGE }}" "${{ env.FRONTEND_IMAGE }}"; do
+            docker manifest inspect "${image}:${{ inputs.image_tag }}" > /dev/null
+            echo "✅ Image exists: ${image}:${{ inputs.image_tag }}"
+          done
+
+      - name: Pull images
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          cd "${APP_DIR}"
+          docker compose pull backend frontend
+
+      - name: Run database migrations
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          cd "${APP_DIR}"
+
+          echo "🗄️  Applying Prisma migrations"
+          docker compose run --rm backend npx prisma migrate deploy
+
+      - name: Deploy
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          cd "${APP_DIR}"
+
+          echo "🚀 Deploying ${IMAGE_TAG}"
+
+          docker compose up -d --remove-orphans
+
+      - name: Check containers
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          cd "${APP_DIR}"
+
+          echo "── Docker Compose status ──"
+          docker compose ps
+
+      - name: Show deployed images
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          cd "${APP_DIR}"
+          docker compose images
