@@ -41,6 +41,9 @@ COPY --from=deps --chown=ibshi:ibshi /app/node_modules/@prisma/engines ./node_mo
 
 COPY --chown=ibshi:ibshi src ./src
 COPY --chown=ibshi:ibshi prisma ./prisma
+# Prisma 7: datasource.url nằm trong prisma.config.ts (schema không còn url) —
+# thiếu file này thì `prisma migrate deploy` báo "datasource.url property is required"
+COPY --chown=ibshi:ibshi prisma.config.ts ./
 COPY --chown=ibshi:ibshi run_seed.js ./
 COPY --chown=ibshi:ibshi package.json ./
 
