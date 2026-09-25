@@ -3714,3 +3714,24 @@ không clone/không tạo `.env`. Cần dựng tay 1 lần.
 **Rollback:** revert commit; xoá 3 file mới; APP_DIR về `/opt/apps/ibshi1_cm`.
 **Verify:** build #9 xanh; deploy chờ server provisioning xong (peer ERP xác nhận pattern:
 thư mục app chỉ chứa docker-compose.yml + .env, ảnh từ ghcr).
+
+---
+
+## 2026-09-25 — fix(prod): "Failed to fetch" ở popup — fallback `||` rơi về localhost:5005 (R-13)
+
+**Triệu chứng:** Trên prod (ecom.ibshi.vn), mở popup "Tạo RFQ" → 2 toast "Lỗi mạng: Failed to fetch".
+Trang chính load data thật bình thường (dropdown dự án hiện đúng) nên KHÔNG phải lỗi proxy/CORS.
+
+**Nguyên nhân:** 9 file component dùng `process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005'`.
+Build prod đặt `NEXT_PUBLIC_API_URL=''` (chuỗi rỗng → gọi /api tương đối). Nhưng `||` coi chuỗi rỗng
+là falsy → **rơi về localhost:5005** → trình duyệt người dùng gọi vào máy họ → Failed to fetch.
+`api.ts` (helper chính) dùng `??` nên đúng — đó là vì sao trang chính vẫn chạy.
+
+**Fix:** đổi `||` → `??` (nullish) ở cả 9 file: chuỗi rỗng được giữ (→ /api tương đối ở prod),
+undefined vẫn fallback localhost (→ dev không đổi hành vi). Vi phạm R-13 (hardcode localhost).
+Files: alerts/page, alerts/MarkResolvedButton, duyet/page, bid/BidRowActions, CreateRfqModal,
+EnterVendorQuoteModal, ImportRfqBatchModal, mua-hang/TrangVatTu, ErrorBoundary.
+
+**Verify:** `grep NEXT_PUBLIC_API_URL || localhost` = 0 chỗ; `tsc --noEmit` = 0 lỗi.
+**Rollback:** đổi `??` về `||` (không nên — sẽ tái lỗi prod).
+**Cần:** rebuild image + deploy tag mới thì prod mới hết lỗi (đây là build-time env).

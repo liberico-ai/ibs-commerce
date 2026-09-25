@@ -17,7 +17,7 @@ import { fetchProjects } from '@/lib/api';
 import { ensureCsrfToken } from '@/lib/api';
 import { BidCodeDisplay } from './BidCodeDisplay';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 
 // R-17: cookie không hoạt động cross-port trên HTTP local → phải gắn JWT qua Authorization
 // header. Trước đây modal này chỉ dùng credentials:'include' nên mọi lời gọi bị 401.

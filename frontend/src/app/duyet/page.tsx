@@ -410,7 +410,7 @@ function DuyetContent() {
                         href="#"
                         onClick={async (e) => {
                           e.preventDefault();
-                          const url = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005'}/api/v1/bid-analyses/${bidDetail.id}/download`;
+                          const url = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005'}/api/v1/bid-analyses/${bidDetail.id}/download`;
                           const _dlToken = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
                           const r = await fetch(url, { credentials: 'include', headers: _dlToken ? { Authorization: `Bearer ${_dlToken}` } : undefined });
                           if (!r.ok) { toast.error('Không tải được file'); return; }

@@ -29,7 +29,7 @@ import { useTableFilters } from '@/hooks/useTableFilters';
 import { toast, Toaster } from 'react-hot-toast';
 import type { PRDetail, PRStatus, ContractDetail } from '@/types/procurement';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5005';
 import { type Project } from '@/context/ProjectContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
