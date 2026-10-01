@@ -233,6 +233,8 @@ app.use('/api/v1', importRoutes);
 app.use('/api/v1', require('./routes/procurementRoutes'));
 // F04 Alert Center
 app.use('/api/v1/alerts', require('./routes/alertsRoutes'));
+// Việc ERP giao sang (01/10/2026) — danh sách + Hoàn thành → báo task.completed về ERP
+app.use('/api/v1/erp-tasks', require('./routes/erpTaskRoutes'));
 
 // S1-4: Frontend ErrorBoundary reporter (no auth — errors may pre-date login)
 app.post('/api/v1/client-errors', require('./controllers/clientErrorsController').report);

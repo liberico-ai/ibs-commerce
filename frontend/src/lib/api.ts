@@ -1756,3 +1756,66 @@ export async function luuLuoiPhanBo(
     30000
   );
 }
+
+// ─── Việc ERP giao sang (01/10/2026) ─────────────────────────────────────────
+// Bước P3.5 "Thương mại tìm nhà cung cấp" của ERP. Hoàn thành ở đây → backend gửi
+// task.completed về ERP → ERP đóng bước và mở bước BGĐ duyệt (P3.6).
+
+export interface ErpTaskBid {
+  id: string;
+  bidCode: string | null;
+  subject: string | null;
+  status: string;
+}
+
+export interface ErpTaskRow {
+  id: string;
+  erpTaskId: string;
+  stepCode: string;
+  title: string;
+  deadline: string | null;
+  status: 'OPEN' | 'DONE' | 'CANCELLED';
+  erpUrl: string | null;
+  assignedAt: string;
+  reopenReason: string | null;
+  cancelReason: string | null;
+  completedBy: string | null;
+  completedAt: string | null;
+  completeNote: string | null;
+  erpNotifiedAt: string | null;
+  erpNotifyError: string | null;
+  project: { id: string; code: string; name: string };
+  bids: ErpTaskBid[];
+  bidDaTrinh: number;
+  canResend: boolean;
+}
+
+export async function fetchErpTasks(status: 'OPEN' | 'DONE' | 'CANCELLED' | 'ALL' = 'OPEN'): Promise<ErpTaskRow[]> {
+  const r = await apiRequest<{ success: boolean; data: ErpTaskRow[] }>(`/api/v1/erp-tasks?status=${status}`, {
+    headers: getHeaders(),
+  });
+  return r.data || [];
+}
+
+export async function fetchErpTaskOpenCount(): Promise<number> {
+  const r = await apiRequest<{ success: boolean; open: number }>('/api/v1/erp-tasks/count', { headers: getHeaders() });
+  return r.open || 0;
+}
+
+export async function completeErpTask(
+  id: string,
+  note?: string
+): Promise<{ success: boolean; message: string; erpOk: boolean; warnings?: string[] }> {
+  return apiRequest(`/api/v1/erp-tasks/${id}/complete`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ note: note || undefined }),
+  }, 90000); // guiErp thử lại 3 lần × timeout 20s phía backend
+}
+
+export async function resendErpTask(id: string): Promise<{ success: boolean; message: string; erpOk: boolean }> {
+  return apiRequest(`/api/v1/erp-tasks/${id}/resend`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+  }, 90000); // guiErp thử lại 3 lần × timeout 20s phía backend
+}

@@ -11,6 +11,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { WorkspaceSelector } from './WorkspaceSelector';
@@ -44,6 +45,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     groupLabel: 'Quy Trình Mua Sắm',
     items: [
+      // 01/10/2026 — việc ERP giao sang (P3.5 tìm NCC). Badge = số việc đang mở, đọc lúc mở trang.
+      { icon: 'assignment', label: 'Việc từ ERP', path: '/viec-erp' },
       { step: '1a', icon: 'description', label: 'Yêu cầu mua (PR)', path: '/mua-hang' },
       // 15/08/2026 — mục con của Yêu cầu mua hàng (anh Hưng chốt phương án B).
       // Không đánh số vì nó là danh mục nền của 1a, không phải một bước quy trình.
@@ -87,6 +90,16 @@ const TONE_CLASS: Record<NonNullable<NavItem['badgeTone']>, string> = {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const [erpOpen, setErpOpen] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    import('@/lib/api')
+      .then(({ fetchErpTaskOpenCount }) => fetchErpTaskOpenCount())
+      .then((n) => { if (alive) setErpOpen(n); })
+      .catch(() => { /* badge là phụ — lỗi thì thôi không hiện */ });
+    return () => { alive = false; };
+  }, [pathname]);
 
   const handleLogout = async () => {
     try {
@@ -129,7 +142,11 @@ export function Sidebar() {
               <span className="label">{group.groupLabel}</span>
             </div>
             <div className="space-y-0.5">
-              {group.items.map((item) => {
+              {group.items.map((navItem) => {
+                const item: NavItem =
+                  navItem.path === '/viec-erp' && erpOpen > 0
+                    ? { ...navItem, badge: erpOpen, badgeTone: 'warning' }
+                    : navItem;
                 const isActive =
                   pathname === item.path || pathname.startsWith(item.path + '/');
                 return (

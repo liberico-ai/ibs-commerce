@@ -10,6 +10,7 @@
 const express = require('express');
 const { chiChoErp } = require('../middleware/erpAuth');
 const c = require('../controllers/erpSyncController');
+const viec = require('../controllers/erpTaskController');
 
 const router = express.Router();
 
@@ -26,6 +27,10 @@ router.post('/material-upserted', boc(c.vatTu));
 router.post('/stock-snapshot', boc(c.tonKho));
 router.post('/approval-decided', boc(c.ketQuaDuyet));
 router.post('/qc-decided', boc(c.ketQuaQC));
+// Việc ERP giao sang (P3.5 "Thương mại tìm nhà cung cấp") — xem controllers/erpTaskController.js
+router.post('/task-assigned', boc(viec.giaoViec));
+router.post('/task-reopened', boc(viec.moLaiViec));
+router.post('/task-cancelled', boc(viec.huyViec));
 
 /** Để ERP tự kiểm tra khoá và đường mạng mà không phải ghi dữ liệu gì. */
 router.get('/ping', (req, res) =>

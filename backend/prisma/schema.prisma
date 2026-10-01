@@ -67,6 +67,7 @@ model Project {
   fabricationCategories FabricationCategory[]
   bidAnalyses           BidAnalysis[]
   paymentSchedules      PaymentSchedule[]
+  erpTasks              ErpTask[]
 }
 
 // Nhóm vật tư cấp 1 — A=VTC | B=VPK | C=VDK | D=VBP | E=VTH | F=VTS | G=VTP
@@ -798,4 +799,36 @@ model AccountingInbound {
   @@index([matCode])
   @@index([vendorId])
   @@index([docDate])
+}
+
+// ── Việc ERP giao sang (01/10/2026) ──────────────────────────────────────────
+// Bước quy trình ERP do phòng Thương mại làm trên hệ này (P3.5 "Thương mại tìm nhà cung cấp").
+// ERP đẩy sang qua /sync/task-assigned · task-reopened · task-cancelled; Thương mại bấm
+// "Hoàn thành" → gửi task.completed về ERP để ERP đóng bước và mở bước BGĐ duyệt (P3.6).
+// erpTaskId là khoá nối với ERP — mọi lần ERP gửi lại đều upsert theo nó, không sinh việc trùng.
+model ErpTask {
+  id             String    @id @default(uuid())
+  erpTaskId      String    @unique
+  projectId      String
+  project        Project   @relation(fields: [projectId], references: [id])
+  stepCode       String              // P3.5
+  title          String
+  deadline       DateTime?
+  round          Int       @default(0)
+  status         String    @default("OPEN") // OPEN | DONE | CANCELLED
+  erpUrl         String?             // link mở việc bên ERP
+  assignedAt     DateTime
+  reopenReason   String?             // lý do BGĐ trả lại / ERP mở lại
+  cancelReason   String?
+  completedBy    String?
+  completedAt    DateTime?
+  completeNote   String?
+  // Báo về ERP: gửi thành công thì ghi mốc; hỏng thì giữ lỗi để nút "Gửi lại cho ERP" hiện ra.
+  erpNotifiedAt  DateTime?
+  erpNotifyError String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status])
+  @@index([projectId])
 }

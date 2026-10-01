@@ -738,3 +738,16 @@ launchd dựng lại sau vài giây với PID mới.
 
 **Quan hệ với RULE CỨNG #4:** #4 cấm Claude tự chạy máy chủ qua harness vì tiến trình bị giết
 cross-turn. launchd **thay thế** nhu cầu đó — máy chủ không còn thuộc phiên làm việc nào cả.
+
+## 2026-10-01 — Bảng `ErpTask` (Việc từ ERP)
+
+- Migration `backend/prisma/migrations/20261001000000_erp_task` — idempotent. Production tự áp qua bước
+  `prisma migrate deploy` trong `deploy-production.yml`; máy dev chạy `npx prisma migrate deploy` (KHÔNG reset DB,
+  khác `migrate dev`) → `prisma generate` → restart backend → `migrate diff` rỗng.
+- Đường ERP → Commerce mới: `/api/v1/sync/task-assigned|task-reopened|task-cancelled` (khoá `ERP_SYNC_KEY` như cũ).
+- Đường Commerce → ERP mới: sự kiện `task.completed` qua `guiErp` (dùng `ERP_API_URL` + `ERP_WEBHOOK_SECRET` như cũ).
+  ERP phải chạy bản có `case 'task.completed'` trong webhook, không thì ERP trả `handled:false` và việc
+  bên ERP không đóng.
+- Gotcha: `guiErp` không có outbox — gửi hỏng thì việc vẫn DONE ở đây, lỗi nằm ở `ErpTask.erpNotifyError`,
+  người dùng bấm "Gửi lại cho ERP" trên `/viec-erp`.
+- (Tuỳ chọn) bên ERP đặt `COMMERCE_APP_URL=<url frontend commerce>` để thẻ P3.5 bên ERP có nút mở `/viec-erp`.
