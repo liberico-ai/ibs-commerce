@@ -118,13 +118,24 @@ export function ImportRfqBatchModal({
       fd.append('file', file);
       fd.append('projectCode', projectCode);
       fd.append('urgent', urgent ? '1' : '0');
-      const csrfToken = await ensureCsrfToken();
-      const r = await fetch(`${API_URL}/api/v1/bid-analyses/import-rfq-batch`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { ...authHeader(), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
-        body: fd,
-      });
+      const postImport = (csrfToken: string | null) =>
+        fetch(`${API_URL}/api/v1/bid-analyses/import-rfq-batch`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...authHeader(), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
+          body: fd,
+        });
+      let r = await postImport(await ensureCsrfToken());
+      // Token CSRF cache ở FE có thể đã cũ (lấy trước khi đăng nhập, đổi phiên, BE restart…)
+      // → BE trả 403 "CSRF token không hợp lệ hoặc thiếu". Lấy token mới rồi gửi lại 1 lần,
+      // giống apiRequest() trong lib/api.ts.
+      if (r.status === 403) {
+        const errBody = await r.clone().json().catch(() => ({}));
+        if (String((errBody as { error?: string }).error || '').includes('CSRF')) {
+          const fresh = await ensureCsrfToken(true);
+          if (fresh) r = await postImport(fresh);
+        }
+      }
       const d = await r.json();
       if (!r.ok || !d.success) {
         toast.error(d.error || `HTTP ${r.status}`, { id: toastId });
