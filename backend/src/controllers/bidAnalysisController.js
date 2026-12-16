@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseAllBidAnalyses } = require('../services/bidAnalysisParser');
 const prisma = require('../lib/prisma');
+const { addYcbgSheet } = require('../services/ycbgTemplate');
 const logger = require('../lib/logger');
 const { groupCodeOf, groupLabel } = require('../lib/materialGroup');
 const {
@@ -1954,7 +1955,13 @@ async function exportRfqExcel(req, res, next) {
         items: { orderBy: { itemOrder: 'asc' } },
         prLinks: {
           include: {
-            prDetail: { include: { pr: { select: { prRef: true } } } },
+            prDetail: {
+              include: {
+                pr: { select: { prRef: true } },
+                materialGroup: { select: { name: true, nameEn: true } },
+                materialSubGroup: { select: { name: true } },
+              },
+            },
           },
         },
       },
@@ -1991,12 +1998,6 @@ async function exportRfqExcel(req, res, next) {
     // ── Palette (khớp template-quy-trinh-mua-hang Sheet 3) ──────────────────
     const NAVY = 'FF1F3864';
     const BLUE = 'FF2E75B6';
-    const LIGHT_BLUE = 'FFDEEBF7';
-    const YELLOW = 'FFFFEB9C';
-    const GREEN_BAND = 'FF2E75B6';
-    const ORANGE_BAND = 'FFED7D31';
-    const ROSE_BAND = 'FFC00000';
-    const ROW_ALT = 'FFF2F2F2';
     const THIN_BORDER = {
       top: { style: 'thin', color: { argb: 'FFB4B4B4' } },
       left: { style: 'thin', color: { argb: 'FFB4B4B4' } },
@@ -2009,240 +2010,10 @@ async function exportRfqExcel(req, res, next) {
     wb.created = new Date();
 
     // ╔════════════════════════════════════════════════════════════════════╗
-    // ║ Sheet 1: REQUEST FOR QUOTATION (form NCC chào giá)                ║
+    // ║ Sheet 1: YCBG — template báo giá mới (sheet "BG", cột A–O)        ║
+    // ║ Nguồn format: I090_G10_YCBG_Bu-long_..._R2-DRAFT.xlsx; xem services/ycbgTemplate.js ║
     // ╚════════════════════════════════════════════════════════════════════╝
-    const ws1 = wb.addWorksheet('Yêu cầu chào giá', {
-      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 },
-    });
-    ws1.columns = [
-      { width: 6 }, { width: 18 }, { width: 26 }, { width: 18 }, { width: 8 },
-      { width: 8 }, { width: 11 }, { width: 13 }, { width: 15 },
-      { width: 5 }, { width: 13 }, { width: 15 },
-      { width: 5 }, { width: 13 }, { width: 15 },
-      { width: 18 }, { width: 22 },
-    ];
-
-    // ─ IBSHI company header (rows 1-3) ──────────────────────────────────────
-    ws1.mergeCells('A1:E1');
-    ws1.getCell('A1').value = 'CÔNG TY CỔ PHẦN CÔNG NGHIỆP NẶNG IBS (IBSHI)';
-    ws1.getCell('A1').font = { name: 'Arial', size: 13, bold: true, color: { argb: NAVY } };
-    ws1.getCell('A1').alignment = { vertical: 'middle' };
-
-    ws1.mergeCells('A2:E2');
-    ws1.getCell('A2').value = 'Shipbuilding & Steel Fabrication  ·  Bộ phận Mua hàng';
-    ws1.getCell('A2').font = { name: 'Arial', size: 9, italic: true, color: { argb: 'FF595959' } };
-
-    ws1.mergeCells('A3:E3');
-    ws1.getCell('A3').value = 'Hotline: ____  ·  Email: muahang@ibs.com.vn';
-    ws1.getCell('A3').font = { name: 'Arial', size: 9, color: { argb: 'FF595959' } };
-
-    // Document title (right side, span K1:Q3)
-    ws1.mergeCells('K1:Q3');
-    const titleCell = ws1.getCell('K1');
-    titleCell.value = 'YÊU CẦU CHÀO GIÁ\nREQUEST FOR QUOTATION';
-    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-    titleCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-
-    // Row 4 spacer
-    ws1.getRow(4).height = 4;
-
-    // ─ Info block (rows 5-9) — 2 columns left/right ──────────────────────────
-    const infoPairs = [
-      ['Project / Dự án:', bid.project?.code || '—', 'PR Ref:', prRefs.join(', ') || '—'],
-      ['Subject / Hạng mục:', bid.subject || '', 'Số NCC dự kiến:', ''],
-      ['Bidcode:', bid.bidCode || bid.legacyBidCode || '—', 'Hạn báo giá:', ''],
-      ['Ngày lập:', today, 'Ngưỡng phê duyệt:', ''],
-      ['Người lập:', userName, 'Hình thức gửi:', ''],
-    ];
-    infoPairs.forEach((row, i) => {
-      const r = 5 + i;
-      // Left label
-      const lbl = ws1.getCell(`A${r}`);
-      lbl.value = row[0];
-      lbl.font = { name: 'Arial', size: 10.5, bold: true };
-      lbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-      lbl.alignment = { vertical: 'middle' };
-      lbl.border = THIN_BORDER;
-      // Left value
-      ws1.mergeCells(`B${r}:E${r}`);
-      const val = ws1.getCell(`B${r}`);
-      val.value = row[1];
-      val.font = { name: 'Arial', size: 10.5 };
-      val.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: YELLOW } };
-      val.alignment = { vertical: 'middle' };
-      val.border = THIN_BORDER;
-      // Right label
-      const lbl2 = ws1.getCell(`J${r}`);
-      lbl2.value = row[2];
-      lbl2.font = { name: 'Arial', size: 10.5, bold: true };
-      lbl2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-      lbl2.alignment = { vertical: 'middle' };
-      lbl2.border = THIN_BORDER;
-      // Right value
-      ws1.mergeCells(`K${r}:Q${r}`);
-      const val2 = ws1.getCell(`K${r}`);
-      val2.value = row[3];
-      val2.font = { name: 'Arial', size: 10.5 };
-      val2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: YELLOW } };
-      val2.alignment = { vertical: 'middle' };
-      val2.border = THIN_BORDER;
-      ws1.getRow(r).height = 22;
-    });
-
-    // Row 10 spacer
-    ws1.getRow(10).height = 6;
-
-    // ─ Section header band (row 11): grouped column titles ──────────────────
-    const bandRow = 11;
-    ws1.mergeCells(`A${bandRow}:F${bandRow}`);
-    let bandCell = ws1.getCell(`A${bandRow}`);
-    bandCell.value = 'Phạm vi công việc / Scope';
-    bandCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE } };
-    bandCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    bandCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    bandCell.border = THIN_BORDER;
-
-    ws1.mergeCells(`G${bandRow}:I${bandRow}`);
-    bandCell = ws1.getCell(`G${bandRow}`);
-    bandCell.value = 'Dự toán baseline';
-    bandCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN_BAND } };
-    bandCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    bandCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    bandCell.border = THIN_BORDER;
-
-    ws1.mergeCells(`J${bandRow}:L${bandRow}`);
-    bandCell = ws1.getCell(`J${bandRow}`);
-    bandCell.value = 'NCC 1: [TÊN]';
-    bandCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ORANGE_BAND } };
-    bandCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    bandCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    bandCell.border = THIN_BORDER;
-
-    ws1.mergeCells(`M${bandRow}:O${bandRow}`);
-    bandCell = ws1.getCell(`M${bandRow}`);
-    bandCell.value = 'NCC 2: [TÊN]';
-    bandCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ORANGE_BAND } };
-    bandCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    bandCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    bandCell.border = THIN_BORDER;
-
-    ws1.mergeCells(`P${bandRow}:Q${bandRow}`);
-    bandCell = ws1.getCell(`P${bandRow}`);
-    bandCell.value = 'Lựa chọn / Ghi chú';
-    bandCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ROSE_BAND } };
-    bandCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    bandCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    bandCell.border = THIN_BORDER;
-    ws1.getRow(bandRow).height = 22;
-
-    // ─ Column header (row 12) ───────────────────────────────────────────────
-    const colHeader = [
-      'No.', 'Mã VT', 'Profile / Quy cách', 'Grade / Mác thép', 'SL', 'ĐVT',
-      'Số lượng', 'Đơn giá', 'Thành tiền',
-      'V?', 'Đơn giá', 'Thành tiền',
-      'V?', 'Đơn giá', 'Thành tiền',
-      'NCC chọn', 'Ghi chú',
-    ];
-    const hdrRowIdx = 12;
-    const hdr = ws1.getRow(hdrRowIdx);
-    hdr.values = colHeader;
-    hdr.eachCell((cell) => {
-      cell.font = { name: 'Arial', size: 10, bold: true };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      cell.border = THIN_BORDER;
-    });
-    hdr.height = 28;
-
-    // ─ Item rows ────────────────────────────────────────────────────────────
-    const startRow = hdrRowIdx + 1;
-    realItems.forEach((it, idx) => {
-      const qty = Number(it.qtyToBuy || it.qtyPR || 0);
-      const unit = Number(it.estimateUnitPrice || 0);
-      const total = Number(it.estimateTotal || qty * unit || 0);
-      const r = startRow + idx;
-      const row = ws1.getRow(r);
-      row.values = [
-        idx + 1,
-        it.itemCode || '',
-        it.profile || '',
-        it.grade || '',
-        qty,
-        it.uom || '',
-        qty,
-        unit,
-        total,
-        '', '', '', // NCC 1: V?, đơn giá, thành tiền
-        '', '', '', // NCC 2
-        '', '', // Lựa chọn + Ghi chú
-      ];
-      const altFill = idx % 2 === 1 ? ROW_ALT : null;
-      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        cell.font = { name: 'Arial', size: 10 };
-        cell.border = THIN_BORDER;
-        cell.alignment = {
-          vertical: 'middle',
-          horizontal:
-            colNumber === 1 || colNumber === 5 || colNumber === 6 ? 'center' : 'left',
-          wrapText: true,
-        };
-        // Right-align numeric columns (price/quantity)
-        if ([5, 7, 8, 9, 11, 12, 14, 15].includes(colNumber)) {
-          cell.alignment = { vertical: 'middle', horizontal: 'right' };
-          // Quantity cols (5, 7) cho 3 chữ số thập phân; price cols cho ngàn separator
-          cell.numFmt = colNumber === 5 || colNumber === 7 ? '#,##0.###' : '#,##0';
-        }
-        if (altFill) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: altFill } };
-        }
-      });
-      row.height = 20;
-    });
-
-    // ─ Total row ────────────────────────────────────────────────────────────
-    const totalRowIdx = startRow + realItems.length;
-    if (realItems.length > 0) {
-      ws1.mergeCells(`A${totalRowIdx}:H${totalRowIdx}`);
-      const tCell = ws1.getCell(`A${totalRowIdx}`);
-      tCell.value = 'TỔNG DỰ TOÁN (chưa VAT)';
-      tCell.font = { name: 'Arial', size: 10.5, bold: true };
-      tCell.alignment = { horizontal: 'right', vertical: 'middle' };
-      tCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-      tCell.border = THIN_BORDER;
-      const sumCell = ws1.getCell(`I${totalRowIdx}`);
-      sumCell.value = realItems.reduce(
-        (s, it) =>
-          s +
-          Number(it.estimateTotal || (it.estimateUnitPrice || 0) * (it.qtyToBuy || it.qtyPR || 0)),
-        0
-      );
-      sumCell.font = { name: 'Arial', size: 10.5, bold: true };
-      sumCell.numFmt = '#,##0';
-      sumCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-      sumCell.alignment = { horizontal: 'right', vertical: 'middle' };
-      sumCell.border = THIN_BORDER;
-      ws1.getRow(totalRowIdx).height = 22;
-    }
-
-    // ─ Signature block (3 rows below) ───────────────────────────────────────
-    const sigStart = totalRowIdx + 3;
-    const sigRow1 = ws1.getRow(sigStart);
-    sigRow1.values = ['', '', 'Người lập', '', '', '', 'Trưởng bộ phận', '', '', '', 'Giám đốc TM', '', '', '', '', '', ''];
-    sigRow1.eachCell((cell) => {
-      cell.font = { name: 'Arial', size: 10, bold: true };
-      cell.alignment = { horizontal: 'center' };
-    });
-    const sigRow2 = ws1.getRow(sigStart + 1);
-    sigRow2.values = ['', '', '(Ký, ghi rõ họ tên)', '', '', '', '(Ký, ghi rõ họ tên)', '', '', '', '(Ký, ghi rõ họ tên)', '', '', '', '', '', ''];
-    sigRow2.eachCell((cell) => {
-      cell.font = { name: 'Arial', size: 9, italic: true, color: { argb: 'FF595959' } };
-      cell.alignment = { horizontal: 'center' };
-    });
-    ws1.getRow(sigStart + 2).height = 50;
-
-    // Freeze panes — header + first 12 rows
-    ws1.views = [{ state: 'frozen', xSplit: 0, ySplit: hdrRowIdx, activeCell: `A${hdrRowIdx + 1}` }];
+    addYcbgSheet(wb, { bid, items: realItems, prRefs, userName, today });
 
     // ╔════════════════════════════════════════════════════════════════════╗
     // ║ Sheet 2: RFQ Log (nhật ký nội bộ)                                 ║

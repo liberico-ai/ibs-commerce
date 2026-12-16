@@ -10,11 +10,11 @@
  *   req.log.info({ entityId }, 'Created');
  *   req.log.error({ err }, 'Operation failed');
  */
-const { nanoid } = require('nanoid');
+const crypto = require('crypto');
 const logger = require('../lib/logger');
 
 function correlationId(req, res, next) {
-  const id = req.headers['x-correlation-id'] || nanoid(12);
+  const id = req.headers['x-correlation-id'] || crypto.randomBytes(9).toString('base64url');
   req.correlationId = id;
   req.log = logger.child({
     correlationId: id,

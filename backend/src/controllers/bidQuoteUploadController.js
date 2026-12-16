@@ -17,8 +17,16 @@
  */
 
 const path = require('path');
+const fs = require('fs');
 const ExcelJS = require('exceljs');
 const prisma = require('../lib/prisma');
+const {
+  parseYcbgSheet,
+  cellNumber,
+  extractYcbgMeta,
+  formatYcbgMetaNote,
+  mergeYcbgMetaNote,
+} = require('../services/ycbgTemplate');
 
 const UPLOADS_BASE = path.join(__dirname, '../../uploads/bid-quotes');
 const API_BASE = process.env.API_BASE_URL || 'http://localhost:5005';
@@ -60,10 +68,7 @@ function detectHeader(worksheet) {
 
 function cellNum(row, colIdx) {
   if (!colIdx) return null;
-  const v = row.getCell(colIdx).value;
-  if (v == null) return null;
-  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[,\s]/g, ''));
-  return isNaN(n) ? null : n;
+  return cellNumber(row.getCell(colIdx).value); // hỗ trợ cả ô công thức {formula, result}
 }
 
 function cellStr(row, colIdx) {
@@ -96,6 +101,19 @@ function matchItemsToBid(parsedRows, bidItems) {
   return parsedRows.map((row) => {
     let best = null;
     let bestScore = 0;
+    // Template YCBG: có cột Mã vật tư → khớp chính xác theo itemCode trước khi so mờ theo tên
+    if (row.itemCode) {
+      const code = row.itemCode.trim().toLowerCase();
+      const exact = bidItems.find((it) => (it.itemCode || '').trim().toLowerCase() === code);
+      if (exact) {
+        return {
+          ...row,
+          matchedItemId: exact.id,
+          matchedItemName: exact.itemName || exact.itemCode,
+          matchScore: 100,
+        };
+      }
+    }
     for (const item of bidItems) {
       const score = Math.max(
         similarity(row.itemName, item.itemName || ''),
@@ -159,8 +177,19 @@ exports.uploadQuote = async (req, res) => {
     // Try each sheet, use first that has a detectable header
     let parsedRows = [];
     let sheetName  = '';
+    let ycbgMeta   = null;
 
     for (const ws of wb.worksheets) {
+      // Template YCBG mới (sheet "BG"): bỏ các dòng đầu tới hết dòng tiêu đề cột, đọc theo tiêu đề cột
+      const ycbg = parseYcbgSheet(ws);
+      if (ycbg) {
+        if (ycbg.rows.length === 0) continue;
+        sheetName = ws.name;
+        parsedRows = ycbg.rows;
+        ycbgMeta = extractYcbgMeta(ws); // thông tin NCC + VAT + điều kiện giao hàng
+        break;
+      }
+
       const detected = detectHeader(ws);
       if (!detected) continue;
 
@@ -210,6 +239,7 @@ exports.uploadQuote = async (req, res) => {
       relPath,
       fileName,
       sheetName,
+      ycbgMeta, // null nếu file không theo template YCBG mới
       totalRows:  parsedRows.length,
       matchedCount: matched.filter((r) => r.matchedItemId).length,
       rows:       matched,
@@ -239,6 +269,30 @@ exports.confirmQuoteUpload = async (req, res) => {
   const validRows = rows.filter((r) => r.matchedItemId && (r.unitPrice > 0 || r.totalPrice > 0));
   if (validRows.length === 0) return res.status(400).json({ success: false, error: 'Không có dòng nào khớp với item trong BID' });
 
+  // Template YCBG mới: đọc lại file NCC đã upload để lấy thông tin NCC + VAT + điều kiện,
+  // lưu vào BidQuoteVendor.notes trong khối [YCBG]…[/YCBG] (không đổi schema).
+  let metaNote = '';
+  try {
+    if (relPath && /\.xlsx?$/i.test(String(fileName || relPath))) {
+      const base = path.resolve(UPLOADS_BASE, '..');
+      const abs = path.resolve(base, String(relPath));
+      if (abs.startsWith(base + path.sep) && fs.existsSync(abs)) {
+        const wbMeta = new ExcelJS.Workbook();
+        await wbMeta.xlsx.readFile(abs);
+        for (const ws of wbMeta.worksheets) {
+          const meta = extractYcbgMeta(ws);
+          if (meta) {
+            metaNote = formatYcbgMetaNote(meta);
+            break;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    metaNote = ''; // không chặn việc lưu giá nếu đọc meta lỗi
+  }
+  const notesWithMeta = mergeYcbgMetaNote(null, notes, metaNote);
+
   try {
     const result = await prisma.$transaction(async (tx) => {
       // Upsert vendor
@@ -252,7 +306,7 @@ exports.confirmQuoteUpload = async (req, res) => {
             vendorName: vendorName.trim(),
             vendorType,
             currency,
-            notes: notes || null,
+            notes: notesWithMeta,
             quoteFilePath: relPath  || null,
             quoteFileName: fileName || null,
           },
@@ -264,7 +318,7 @@ exports.confirmQuoteUpload = async (req, res) => {
           data: {
             quoteFilePath: relPath  || vendor.quoteFilePath,
             quoteFileName: fileName || vendor.quoteFileName,
-            notes: notes || vendor.notes,
+            notes: mergeYcbgMetaNote(vendor.notes, notes, metaNote),
           },
         });
       }
@@ -277,6 +331,7 @@ exports.confirmQuoteUpload = async (req, res) => {
         const unitPrice  = Number(row.unitPrice)  || 0;
         const totalPrice = Number(row.totalPrice) || 0;
         const scope      = ['V','X'].includes(String(row.scope).toUpperCase()) ? String(row.scope).toUpperCase() : 'V';
+        const remarks    = row.remarks ? String(row.remarks).slice(0, 500) : null;
 
         const existing = await tx.bidQuoteOffer.findFirst({
           where: { itemId: row.matchedItemId, vendorId: vendor.id },
@@ -285,7 +340,7 @@ exports.confirmQuoteUpload = async (req, res) => {
         if (existing) {
           await tx.bidQuoteOffer.update({
             where: { id: existing.id },
-            data:  { unitPrice, totalPrice, scope, qualitySource: 'FILE_UPLOAD' },
+            data:  { unitPrice, totalPrice, scope, qualitySource: 'FILE_UPLOAD', ...(remarks ? { remarks } : {}) },
           });
           offersUpdated++;
         } else {
@@ -296,6 +351,7 @@ exports.confirmQuoteUpload = async (req, res) => {
               unitPrice,
               totalPrice,
               scope,
+              remarks,
               qualitySource: 'FILE_UPLOAD',
             },
           });
