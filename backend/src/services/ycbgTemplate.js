@@ -552,6 +552,248 @@ function parseYcbgSheet(ws) {
   return { headerRowIdx, skippedRows: headerRowIdx, rows };
 }
 
+// ─── META: thông tin NCC (đầu trang) + VAT/tổng cộng/điều kiện (chân trang) ──
+
+const cleanPlaceholder = (t) => {
+  const v = String(t || '').trim();
+  if (!v || /«[^»]*»/.test(v)) return ''; // còn nguyên chỗ điền «…» của mẫu = chưa điền
+  return v;
+};
+
+/** Lấy phần sau nhãn "Nhãn VN / Label EN:" tới trước dấu "–"/"-" phân cách (nếu có). */
+function afterLabel(text, labelRe, stopRe) {
+  const m = labelRe.exec(text);
+  if (!m) return '';
+  let rest = text.slice(m.index + m[0].length);
+  if (stopRe) {
+    const s = stopRe.exec(rest);
+    if (s) rest = rest.slice(0, s.index);
+  }
+  // nhãn song ngữ "Số tài khoản / Account No.:" → bỏ nốt phần tiếng Anh tới dấu ":"
+  rest = rest.replace(/^[\s:]+/, '');
+  const bi = /^\/\s*[^:]{1,30}:\s*/.exec(rest);
+  if (bi) rest = rest.slice(bi[0].length);
+  return cleanPlaceholder(rest.replace(/^[\s:]+/, '').replace(/\s*[–-]\s*$/, ''));
+}
+
+function vatRateOf(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return v > 1 ? v / 100 : v; // 10 → 0.10; 0.1 → 0.1
+  if (typeof v === 'object') return v.result == null ? null : vatRateOf(v.result);
+  const t = String(v).trim();
+  const n = parseFloat(t.replace(',', '.').replace('%', ''));
+  if (Number.isNaN(n)) return null;
+  return t.includes('%') || n > 1 ? n / 100 : n;
+}
+
+const TERM_KEYS = [
+  ['technicalRequirements', /yêu cầu kỹ thuật|technical requirements/],
+  ['documents', /^2\.\s*chứng từ|^2\.\s*documents/],
+  ['inspection', /kiểm tra, nghiệm thu|inspection/],
+  ['deliveryTime', /thời gian giao hàng|delivery time/],
+  ['deliveryPlace', /địa điểm giao hàng|place of delivery/],
+  ['deliveryMethod', /phương thức giao nhận|delivery method/],
+  ['quantityTolerance', /dung sai|tolerance/],
+  ['invoicingMethod', /ghi hóa đơn|invoicing/],
+  ['packing', /đóng gói|packing/],
+  ['marking', /marking/],
+  ['origin', /xuất xứ|origin/],
+  ['paymentTerms', /điều kiện thanh toán|payment terms/],
+  ['validity', /hiệu lực báo giá|validity/],
+];
+
+/**
+ * Đọc thông tin NCC + VAT + tổng cộng + điều kiện giao hàng của sheet theo template YCBG mới.
+ * Không phụ thuộc số dòng: dò theo nhãn. Ô còn «…» coi như chưa điền.
+ */
+function extractYcbgMeta(ws, det) {
+  const d = det || detectYcbgHeader(ws);
+  if (!d) return null;
+  const { headerRowIdx, cols } = d;
+  const T = (r, c) => cellText(ws.getRow(r).getCell(c).value);
+
+  // Đầu trang: các dòng phía trên dòng tiêu đề cột
+  const supplier = { name: '', accountNo: '', bank: '', address: '', phone: '', email: '' };
+  let quotationNo = '';
+  let quotationDate = '';
+  for (let r = 1; r < headerRowIdx; r++) {
+    const row = ws.getRow(r);
+    const texts = [];
+    row.eachCell({ includeEmpty: false }, (cell) => {
+      const t = cellText(cell.value);
+      if (t && !texts.includes(t)) texts.push(t);
+    });
+    for (const t of texts) {
+      const n = norm(t);
+      if (n.includes('logo')) {
+        continue;
+      } else if (n.includes('account no') || n.includes('số tài khoản')) {
+        supplier.accountNo =
+          supplier.accountNo ||
+          afterLabel(t, /(account no\.?|số tài khoản)\s*:?/i, /\s[–-]\s|ngân hàng|bank\s*:/i);
+        supplier.bank = supplier.bank || afterLabel(t, /(bank|ngân hàng)\s*:?/i);
+      } else if (/^(địa chỉ|address)\s*[:/]/.test(n) && !n.startsWith('địa chỉ: km6')) {
+        supplier.address = supplier.address || afterLabel(t, /(address|địa chỉ)\s*:?/i);
+      } else if (n.includes('tel:') || n.includes('điện thoại')) {
+        supplier.phone =
+          supplier.phone || afterLabel(t, /(tel|điện thoại)\s*:?/i, /\s[–-]\s|email\s*:/i);
+        supplier.email = supplier.email || afterLabel(t, /email\s*:?/i);
+      } else if (/^số\s*\/\s*no\.?\s*:/.test(n)) {
+        quotationNo =
+          quotationNo || afterLabel(t, /(số\s*\/\s*no\.?|no\.?)\s*:?/i, /\s[–-]\s|ngày|date\s*:/i);
+        quotationDate = quotationDate || afterLabel(t, /(date|ngày)\s*:?/i);
+      }
+    }
+  }
+
+  // Tên NCC: ô D1 của mẫu (khi NCC điền) — bỏ qua nếu là tiêu đề do hệ thống sinh
+  let hasSupplierBlock = false;
+  for (let r = 1; r < headerRowIdx && !hasSupplierBlock; r++) {
+    const row = ws.getRow(r);
+    row.eachCell({ includeEmpty: false }, (cell) => {
+      const n = norm(cellText(cell.value));
+      if (n.includes('account no') || n.includes('số tài khoản') || n.includes('supplier logo'))
+        hasSupplierBlock = true;
+    });
+  }
+  if (hasSupplierBlock) {
+    const d1 = cleanPlaceholder(T(1, 4));
+    if (d1 && !/công ty cổ phần|ibs heavy|yêu cầu báo giá|request for quotation/i.test(d1))
+      supplier.name = d1;
+  }
+
+  // Chân trang: từ dòng "Cộng tiền hàng" trở xuống
+  const totals = { subtotal: null, vatRate: null, vatAmount: null, grandTotal: null };
+  const terms = {};
+  let footerStart = null;
+  for (let r = headerRowIdx + 1; r <= ws.rowCount; r++) {
+    const lead = norm(T(r, cols.code || 1));
+    if (lead.startsWith('cộng tiền hàng') || lead.startsWith('subtotal')) {
+      footerStart = r;
+      break;
+    }
+  }
+  if (footerStart) {
+    const amountCol = cols.amount || 14;
+    const priceCol = cols.unitPrice || amountCol - 1;
+    for (let r = footerStart; r <= Math.min(ws.rowCount, footerStart + 4); r++) {
+      const lead = norm(T(r, cols.code || 1));
+      const amount = cellNumber(ws.getRow(r).getCell(amountCol).value);
+      if (lead.startsWith('cộng tiền hàng') || lead.startsWith('subtotal'))
+        totals.subtotal = amount;
+      else if (lead.includes('vat')) {
+        totals.vatRate = vatRateOf(ws.getRow(r).getCell(priceCol).value);
+        totals.vatAmount = amount;
+      } else if (lead.startsWith('tổng cộng') || lead.startsWith('grand total'))
+        totals.grandTotal = amount;
+    }
+    let lastKey = null;
+    for (let r = footerStart + 1; r <= ws.rowCount; r++) {
+      const label = norm(T(r, 1));
+      // giá trị điều kiện nằm ở cột E (merge E:O); nếu trống thử các cột sau nhãn
+      let value = '';
+      for (let c = 5; c <= 15 && !value; c++) value = cleanPlaceholder(T(r, c));
+      if (label.includes('xác nhận báo giá') || label.includes('quotation confirmation')) {
+        for (let c = 8; c <= 15; c++) {
+          const t = cleanPlaceholder(T(r, c));
+          if (t && !supplier.name) supplier.name = t;
+        }
+        continue;
+      }
+      if (label.includes('mail đặt hàng') || label.includes('order email')) {
+        const e = afterLabel(T(r, 1), /(order email|mail đặt hàng)\s*:?/i, /\)/);
+        if (e && !supplier.email) supplier.email = e;
+        continue;
+      }
+      const hit = TERM_KEYS.find(([, re]) => re.test(label));
+      if (hit) {
+        lastKey = hit[0];
+        if (value) terms[lastKey] = terms[lastKey] ? terms[lastKey] + '\n' + value : value;
+      } else if (!label && lastKey && value && /^(inspection|paymentTerms)$/.test(lastKey)) {
+        terms[lastKey] = terms[lastKey] ? terms[lastKey] + '\n' + value : value; // dòng tiếp nối
+      } else if (label) {
+        lastKey = null;
+      }
+    }
+  }
+  if (!supplier.origin && terms.origin) supplier.origin = terms.origin;
+
+  // Ô công thức không có kết quả cache (file chưa mở bằng Excel) → tự tính lại từ các dòng hàng
+  if (
+    footerStart &&
+    (totals.subtotal == null || totals.grandTotal == null || totals.vatAmount == null)
+  ) {
+    const parsed = parseYcbgSheet(ws);
+    if (parsed) {
+      const sum = parsed.rows.reduce(
+        (acc, row) => acc + (row.totalPrice || (row.unitPrice || 0) * (row.qty || 0)),
+        0
+      );
+      if (totals.subtotal == null && sum > 0) totals.subtotal = Math.round(sum * 100) / 100;
+    }
+    if (totals.vatAmount == null && totals.subtotal != null && totals.vatRate != null)
+      totals.vatAmount = Math.round(totals.subtotal * totals.vatRate * 100) / 100;
+    if (totals.grandTotal == null && totals.subtotal != null)
+      totals.grandTotal = Math.round((totals.subtotal + (totals.vatAmount || 0)) * 100) / 100;
+  }
+  return { supplier, quotationNo, quotationDate, totals, terms };
+}
+
+const META_LABELS = [
+  ['accountNo', 'Số TK'],
+  ['bank', 'Ngân hàng'],
+  ['address', 'Địa chỉ'],
+  ['phone', 'Điện thoại'],
+  ['email', 'Email'],
+  ['origin', 'Xuất xứ'],
+];
+const TERM_LABELS = {
+  deliveryTime: 'Thời gian giao hàng',
+  deliveryPlace: 'Địa điểm giao hàng',
+  paymentTerms: 'Điều kiện thanh toán',
+  validity: 'Hiệu lực báo giá',
+  origin: 'Xuất xứ',
+};
+const META_START = '[YCBG]';
+const META_END = '[/YCBG]';
+
+/** Tóm tắt meta thành đoạn ghi chú có đánh dấu, để lưu vào BidQuoteVendor.notes. */
+function formatYcbgMetaNote(meta) {
+  if (!meta) return '';
+  const lines = [];
+  const s = meta.supplier || {};
+  const sup = META_LABELS.filter(([k]) => s[k]).map(([k, l]) => l + ': ' + s[k]);
+  if (sup.length) lines.push('NCC — ' + sup.join(' · '));
+  if (meta.quotationNo || meta.quotationDate)
+    lines.push(
+      'Số báo giá: ' + (meta.quotationNo || '—') + ' · Ngày: ' + (meta.quotationDate || '—')
+    );
+  const t = meta.totals || {};
+  const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('vi-VN'));
+  const tl = [];
+  if (t.subtotal != null) tl.push('Cộng tiền hàng: ' + fmt(t.subtotal));
+  if (t.vatRate != null) tl.push('VAT: ' + Math.round(t.vatRate * 10000) / 100 + '%');
+  if (t.vatAmount != null) tl.push('Tiền VAT: ' + fmt(t.vatAmount));
+  if (t.grandTotal != null) tl.push('Tổng cộng: ' + fmt(t.grandTotal));
+  if (tl.length) lines.push(tl.join(' · '));
+  for (const [k, l] of Object.entries(TERM_LABELS)) {
+    if (k === 'origin') continue;
+    if (meta.terms && meta.terms[k]) lines.push(l + ': ' + meta.terms[k].replace(/\n/g, ' '));
+  }
+  return lines.length ? META_START + '\n' + lines.join('\n') + '\n' + META_END : '';
+}
+
+/** Ghép ghi chú người dùng + đoạn [YCBG] (thay đoạn [YCBG] cũ nếu nhập lại). */
+function mergeYcbgMetaNote(existingNotes, userNotes, metaNote) {
+  const strip = (t) =>
+    String(t || '')
+      .replace(/\[YCBG\][\s\S]*?\[\/YCBG\]/g, '')
+      .trim();
+  const base =
+    userNotes && String(userNotes).trim() ? String(userNotes).trim() : strip(existingNotes);
+  return [base, metaNote].filter(Boolean).join('\n') || null;
+}
+
 module.exports = {
   SHEET_NAME,
   COLUMN_HEADERS,
@@ -564,4 +806,7 @@ module.exports = {
   parseYcbgSheet,
   cellText,
   cellNumber,
+  extractYcbgMeta,
+  formatYcbgMetaNote,
+  mergeYcbgMetaNote,
 };

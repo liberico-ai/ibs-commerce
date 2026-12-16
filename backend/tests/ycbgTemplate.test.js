@@ -11,6 +11,9 @@ const {
   groupLabel,
   parseYcbgSheet,
   detectYcbgHeader,
+  extractYcbgMeta,
+  formatYcbgMetaNote,
+  mergeYcbgMetaNote,
 } = require('../src/services/ycbgTemplate');
 
 const bid = {
@@ -300,5 +303,113 @@ describe('YCBG template — parse (NCC điền lại)', () => {
     ws.getRow(1).values = ['Tên vật tư', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền'];
     ws.getRow(2).values = ['Thép tấm', 'kg', 10, 100, 1000];
     expect(parseYcbgSheet(ws)).toBeNull();
+  });
+});
+
+describe('YCBG template — thông tin NCC + VAT + điều kiện (meta)', () => {
+  async function filledSampleLayout() {
+    // Mô phỏng file mẫu (khối NCC ở dòng 1–4, header dòng 13) do NCC điền
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('BG');
+    ws.getCell('A1').value = '«LOGO NHÀ CUNG CẤP / SUPPLIER LOGO»';
+    ws.getCell('D1').value = 'CÔNG TY TNHH BU LÔNG ABC';
+    ws.getCell('D2').value =
+      'Số tài khoản / Account No.: 0123456789  –  Ngân hàng / Bank: Vietcombank HP';
+    ws.getCell('D3').value = 'Địa chỉ / Address: 12 Lê Lợi, Hải Phòng';
+    ws.getCell('D4').value = 'Điện thoại / Tel: 0225 123 456  –  Email: abc@example.com';
+    ws.getCell('A7').value = 'Số / No.: BG-2026-118  –  Ngày / Date: 10 / 12 / 2026';
+    ws.getCell('A9').value =
+      'Địa chỉ: Km6 Quốc lộ 5, Phường Hồng Bàng, Thành phố Hải Phòng, Việt Nam';
+    COLUMN_HEADERS.forEach((h, i) => (ws.getRow(13).getCell(i + 1).value = h));
+    ws.getRow(14).values = [
+      'I90-B1',
+      'Bu lông',
+      'Bolt',
+      '8.8',
+      '—',
+      null,
+      null,
+      null,
+      null,
+      null,
+      'pcs',
+      10,
+      1000,
+      { formula: 'M14*L14', result: 10000 },
+    ];
+    ws.getCell('A15').value = 'Cộng tiền hàng / Subtotal';
+    ws.getCell('N15').value = { formula: 'SUM(N14:N14)', result: 10000 };
+    ws.getCell('A16').value = 'Thuế VAT / VAT — thuế suất / rate:';
+    ws.getCell('M16').value = 0.08;
+    ws.getCell('N16').value = { formula: 'N15*M16', result: 800 };
+    ws.getCell('A17').value = 'Tổng cộng / Grand total';
+    ws.getCell('N17').value = { formula: 'N15+N16', result: 10800 };
+    ws.getCell('A20').value = '- Thời gian giao hàng / Delivery time:';
+    ws.getCell('E20').value = '30 ngày';
+    ws.getCell('A21').value = '- Xuất xứ / Origin:';
+    ws.getCell('E21').value = 'Việt Nam';
+    ws.getCell('A22').value = '- Điều kiện thanh toán / Payment terms:';
+    ws.getCell('E22').value = '+ Xác nhận qua mail';
+    ws.getCell('E23').value = '+ Thanh toán 15 ngày';
+    ws.getCell('A24').value = '5. Hiệu lực báo giá / Quotation validity:';
+    ws.getCell('E24').value = '01 ngày / 01 day';
+    ws.getCell('H27').value = '«TÊN NHÀ CUNG CẤP / SUPPLIER NAME»';
+    const buf = await wb.xlsx.writeBuffer();
+    const wb2 = new ExcelJS.Workbook();
+    await wb2.xlsx.load(buf);
+    return wb2.getWorksheet('BG');
+  }
+
+  it('đọc NCC, số báo giá, VAT, tổng cộng, điều kiện từ file mẫu NCC điền', async () => {
+    const ws = await filledSampleLayout();
+    const meta = extractYcbgMeta(ws);
+    expect(meta.supplier).toMatchObject({
+      name: 'CÔNG TY TNHH BU LÔNG ABC',
+      accountNo: '0123456789',
+      bank: 'Vietcombank HP',
+      address: '12 Lê Lợi, Hải Phòng',
+      phone: '0225 123 456',
+      email: 'abc@example.com',
+      origin: 'Việt Nam',
+    });
+    expect(meta.quotationNo).toBe('BG-2026-118');
+    expect(meta.quotationDate).toBe('10 / 12 / 2026');
+    expect(meta.totals).toEqual({
+      subtotal: 10000,
+      vatRate: 0.08,
+      vatAmount: 800,
+      grandTotal: 10800,
+    });
+    expect(meta.terms).toMatchObject({
+      deliveryTime: '30 ngày',
+      paymentTerms: '+ Xác nhận qua mail\n+ Thanh toán 15 ngày',
+      validity: '01 ngày / 01 day',
+    });
+    const note = formatYcbgMetaNote(meta);
+    expect(note).toMatch(/^\[YCBG\]/);
+    expect(note).toMatch(/VAT: 8%/);
+    expect(note).toMatch(/\[\/YCBG\]$/);
+  });
+
+  it('file mẫu gốc (toàn «…», VAT trống) → không lấy placeholder', async () => {
+    const { ws } = await build();
+    const meta = extractYcbgMeta(ws); // file hệ thống sinh: không có khối NCC
+    expect(meta.supplier.name).toBe('');
+    expect(meta.totals.vatRate).toBeNull();
+    expect(meta.terms.validity).toBe('01 ngày / 01 day');
+  });
+
+  it('mergeYcbgMetaNote: giữ ghi chú người dùng, thay khối [YCBG] cũ khi nhập lại', () => {
+    const first = mergeYcbgMetaNote(null, 'ghi chú A', '[YCBG]\nVAT: 8%\n[/YCBG]');
+    expect(first).toBe('ghi chú A\n[YCBG]\nVAT: 8%\n[/YCBG]');
+    const again = mergeYcbgMetaNote(first, undefined, '[YCBG]\nVAT: 10%\n[/YCBG]');
+    expect(again).toBe('ghi chú A\n[YCBG]\nVAT: 10%\n[/YCBG]');
+    expect(mergeYcbgMetaNote('cũ', undefined, '')).toBe('cũ');
+  });
+
+  it('sheet kiểu cũ → null', () => {
+    const ws = new ExcelJS.Workbook().addWorksheet('S');
+    ws.getRow(1).values = ['Tên vật tư', 'Đơn giá'];
+    expect(extractYcbgMeta(ws)).toBeNull();
   });
 });
